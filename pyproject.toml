@@ -1,0 +1,12 @@
+[project]
+name = "Comfyui-Formless"
+version = "0.2.0"
+description = "Formless 图像与工作流工具集（交互式画布、智能扩图裁剪、无损最优保存、渐隐对比、VOSR 2.0 极速超分与显存清理）"
+requires-python = ">=3.10"
+license = {text = "See LICENSE and NOTICE.md"}
+
+[project.urls]
+Repository = "https://github.com/veryanen/Comfyui-Formless"
+
+[tool.comfy]
+DisplayName = "Formless"

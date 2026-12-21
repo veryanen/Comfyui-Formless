@@ -1,0 +1,369 @@
+{
+  "H3ExactCanvas": {
+    "display_name": "加载图片与画布预处理",
+    "inputs": {
+      "image": {
+        "name": "图片文件"
+      },
+      "rotation": {
+        "name": "顺时针旋转角度"
+      },
+      "aspect": {
+        "name": "裁切比例"
+      },
+      "x": {
+        "name": "裁切起点X"
+      },
+      "y": {
+        "name": "裁切起点Y"
+      },
+      "width": {
+        "name": "裁切宽度（0为剩余宽度）"
+      },
+      "height": {
+        "name": "裁切高度（0为剩余高度）"
+      },
+      "left": {
+        "name": "左补边"
+      },
+      "top": {
+        "name": "上补边"
+      },
+      "right": {
+        "name": "右补边"
+      },
+      "bottom": {
+        "name": "下补边"
+      },
+      "feather": {
+        "name": "羽化像素"
+      },
+      "multiple": {
+        "name": "尺寸倍数"
+      },
+      "fill": {
+        "name": "填充颜色"
+      },
+      "scale": {
+        "name": "调整到目标像素数"
+      },
+      "megapixels": {
+        "name": "目标百万像素数"
+      },
+      "method": {
+        "name": "插值算法"
+      },
+      "steps": {
+        "name": "分辨率步长"
+      },
+      "keep_picture": {
+        "name": "保留透明区域下的图像"
+      },
+      "pixels": {
+        "name": "输入图像（可选）"
+      },
+      "mask": {
+        "name": "遮罩（可选）"
+      }
+    }
+  },
+  "H3ExactFloatScale": {
+    "display_name": "浮点放大",
+    "inputs": {
+      "image": {
+        "name": "图片文件"
+      },
+      "factor": {
+        "name": "放大倍率"
+      },
+      "multiple": {
+        "name": "尺寸倍数"
+      }
+    }
+  },
+  "H3ExactKeepTone": {
+    "display_name": "编辑保色",
+    "inputs": {
+      "image": {
+        "name": "图片文件"
+      },
+      "strength": {
+        "name": "校正强度"
+      },
+      "reference": {
+        "name": "原始参考图"
+      },
+      "mask": {
+        "name": "遮罩（可选）"
+      },
+      "invert": {
+        "name": "反转遮罩"
+      }
+    }
+  },
+  "H3ExactEditProtect": {
+    "display_name": "编辑保护",
+    "inputs": {
+      "model": {
+        "name": "模型"
+      },
+      "vae": {
+        "name": "VAE"
+      },
+      "image": {
+        "name": "图片文件"
+      },
+      "mode": {
+        "name": "保护模式"
+      },
+      "tolerance": {
+        "name": "变化容差"
+      },
+      "mask": {
+        "name": "遮罩（可选）"
+      }
+    }
+  },
+  "H3ExactRestore": {
+    "display_name": "恢复原图像素",
+    "inputs": {
+      "image": {
+        "name": "图片文件"
+      },
+      "protection": {
+        "name": "保护记录"
+      },
+      "feather": {
+        "name": "羽化像素"
+      },
+      "remove_tint": {
+        "name": "去除全图偏色"
+      }
+    }
+  },
+  "H3ExactTileSplit": {
+    "display_name": "图像分块",
+    "inputs": {
+      "image": {
+        "name": "图片文件"
+      },
+      "megapixels": {
+        "name": "目标百万像素数"
+      },
+      "tile_megapixels": {
+        "name": "单块百万像素数"
+      },
+      "overlap": {
+        "name": "重叠像素"
+      },
+      "multiple": {
+        "name": "尺寸倍数"
+      },
+      "max_growth": {
+        "name": "最大像素增长倍率"
+      }
+    }
+  },
+  "H3ExactTileJoin": {
+    "display_name": "分块拼接",
+    "inputs": {
+      "tiles": {
+        "name": "分块图像列表"
+      },
+      "plan": {
+        "name": "分块记录"
+      },
+      "keep_colors": {
+        "name": "保色强度"
+      }
+    }
+  },
+  "H3ExactMaskAnalyze": {
+    "display_name": "遮罩分析",
+    "inputs": {
+      "mask": {
+        "name": "遮罩"
+      },
+      "expand_top": {
+        "name": "上扩百分比"
+      },
+      "expand_bottom": {
+        "name": "下扩百分比"
+      },
+      "expand_left": {
+        "name": "左扩百分比"
+      },
+      "expand_right": {
+        "name": "右扩百分比"
+      }
+    }
+  },
+  "H3ExactMaskCrop": {
+    "display_name": "遮罩裁剪",
+    "inputs": {
+      "image": {
+        "name": "图像"
+      },
+      "mask": {
+        "name": "遮罩"
+      },
+      "fill_holes": {
+        "name": "遮罩填充"
+      },
+      "expand_top": {
+        "name": "扩展系数上"
+      },
+      "expand_bottom": {
+        "name": "扩展系数下"
+      },
+      "expand_left": {
+        "name": "扩展系数左"
+      },
+      "expand_right": {
+        "name": "扩展系数右"
+      },
+      "size_mode": {
+        "name": "输出尺寸"
+      },
+      "custom_width": {
+        "name": "自定义宽"
+      },
+      "custom_height": {
+        "name": "自定义高"
+      },
+      "multiple": {
+        "name": "倍数取整"
+      }
+    }
+  },
+  "H3ExactMaskRestore": {
+    "display_name": "遮罩裁剪恢复",
+    "inputs": {
+      "seam": {
+        "name": "接缝"
+      },
+      "cropped_image": {
+        "name": "裁剪图像"
+      },
+      "expand_percent": {
+        "name": "遮罩扩展百分比"
+      },
+      "feather_percent": {
+        "name": "遮罩羽化百分比"
+      },
+      "cropped_mask": {
+        "name": "裁剪遮罩（可选）"
+      },
+      "background_image": {
+        "name": "背景图像（可选）"
+      },
+      "color_strength": {
+        "name": "颜色还原强度"
+      }
+    }
+  },
+  "H3ExactOutpaintCrop": {
+    "display_name": "扩图智能裁剪",
+    "inputs": {
+      "image": {
+        "name": "图像"
+      },
+      "mask": {
+        "name": "遮罩"
+      },
+      "max_size": {
+        "name": "最大采样长边"
+      },
+      "min_size": {
+        "name": "最小采样长边"
+      },
+      "context_ratio": {
+        "name": "上下文比例"
+      },
+      "multiple": {
+        "name": "尺寸对齐倍数"
+      }
+    }
+  },
+  "H3ExactSaveImage": {
+    "display_name": "保存图像",
+    "inputs": {
+      "images": {
+        "name": "图像"
+      },
+      "save_path": {
+        "name": "自定义保存路径"
+      },
+      "filename_prefix": {
+        "name": "文件名前缀"
+      },
+      "format": {
+        "name": "画质与体积策略"
+      },
+      "save_metadata": {
+        "name": "写入工作流信息"
+      }
+    }
+  },
+  "H3ExactImageCompare": {
+    "display_name": "图像对比",
+    "inputs": {
+      "image_a": {
+        "name": "图像 A"
+      },
+      "image_b": {
+        "name": "图像 B"
+      }
+    }
+  },
+  "H3ExactVOSR2Upscale": {
+    "display_name": "VOSR 2.0 极速超分",
+    "inputs": {
+      "image": {
+        "name": "图像"
+      },
+      "model": {
+        "name": "模型包"
+      },
+      "upscale": {
+        "name": "放大倍率"
+      },
+      "seed": {
+        "name": "随机种子"
+      },
+      "speed_mode": {
+        "name": "加速模式"
+      },
+      "dtype": {
+        "name": "计算精度"
+      },
+      "color_alignment": {
+        "name": "色彩对齐"
+      },
+      "tile_size": {
+        "name": "DiT 分块尺寸"
+      },
+      "tile_overlap": {
+        "name": "DiT 分块重叠"
+      },
+      "vae_tile_size": {
+        "name": "VAE 分块尺寸"
+      },
+      "vae_tile_overlap": {
+        "name": "VAE 分块重叠"
+      },
+      "memory_policy": {
+        "name": "显存策略"
+      },
+      "tile_batch": {
+        "name": "分块并行批大小"
+      },
+      "torch_compile": {
+        "name": "启用 torch.compile"
+      },
+      "temporal_cache": {
+        "name": "视频帧时序缓存"
+      }
+    }
+  }
+}

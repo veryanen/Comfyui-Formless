@@ -1,0 +1,402 @@
+{
+  "H3ExactCanvas": {
+    "inputs": {
+      "required": {
+        "image": [
+          [
+            "h3_exact_demo.png",
+            "loader_check.bmp",
+            "loader_check.jpg",
+            "loader_check.png",
+            "loader_check.tiff",
+            "loader_check.webp",
+            "pillow_check.bmp",
+            "pillow_check.jpg",
+            "pillow_check.png",
+            "pillow_check.tiff",
+            "pillow_check.webp"
+          ],
+          {
+            "image_upload": true
+          }
+        ],
+        "rotation": [
+          "FLOAT",
+          {
+            "default": 0.0,
+            "min": -180,
+            "max": 180,
+            "step": 0.1
+          }
+        ],
+        "aspect": [
+          [
+            "自由",
+            "原图比例",
+            "1:1",
+            "2:3",
+            "3:2",
+            "3:4",
+            "4:3",
+            "9:16",
+            "16:9",
+            "9:21",
+            "21:9"
+          ]
+        ],
+        "x": [
+          "INT",
+          {
+            "default": 0,
+            "min": 0,
+            "max": 65536
+          }
+        ],
+        "y": [
+          "INT",
+          {
+            "default": 0,
+            "min": 0,
+            "max": 65536
+          }
+        ],
+        "width": [
+          "INT",
+          {
+            "default": 0,
+            "min": 0,
+            "max": 65536
+          }
+        ],
+        "height": [
+          "INT",
+          {
+            "default": 0,
+            "min": 0,
+            "max": 65536
+          }
+        ],
+        "left": [
+          "INT",
+          {
+            "default": 0,
+            "min": 0,
+            "max": 65536
+          }
+        ],
+        "top": [
+          "INT",
+          {
+            "default": 0,
+            "min": 0,
+            "max": 65536
+          }
+        ],
+        "right": [
+          "INT",
+          {
+            "default": 0,
+            "min": 0,
+            "max": 65536
+          }
+        ],
+        "bottom": [
+          "INT",
+          {
+            "default": 0,
+            "min": 0,
+            "max": 65536
+          }
+        ],
+        "feather": [
+          "INT",
+          {
+            "default": 24,
+            "min": 0,
+            "max": 4096
+          }
+        ],
+        "multiple": [
+          "INT",
+          {
+            "default": 1,
+            "min": 1,
+            "max": 4096
+          }
+        ],
+        "fill": [
+          "STRING",
+          {
+            "default": "#808080"
+          }
+        ],
+        "scale": [
+          "BOOLEAN",
+          {
+            "default": true
+          }
+        ],
+        "megapixels": [
+          "FLOAT",
+          {
+            "default": 16.0,
+            "min": 0.01,
+            "max": 128,
+            "step": 0.01
+          }
+        ],
+        "method": [
+          [
+            "兰索斯",
+            "双三次",
+            "双线性",
+            "区域",
+            "最近邻"
+          ]
+        ],
+        "steps": [
+          "INT",
+          {
+            "default": 32,
+            "min": 1,
+            "max": 256
+          }
+        ],
+        "keep_picture": [
+          "BOOLEAN",
+          {
+            "default": false
+          }
+        ]
+      },
+      "optional": {
+        "pixels": [
+          "IMAGE"
+        ],
+        "mask": [
+          "MASK"
+        ]
+      }
+    },
+    "outputs": [
+      "IMAGE",
+      "MASK"
+    ]
+  },
+  "H3ExactFloatScale": {
+    "inputs": {
+      "required": {
+        "image": [
+          "IMAGE"
+        ],
+        "factor": [
+          "FLOAT",
+          {
+            "default": 2.0,
+            "min": 0.01,
+            "max": 16,
+            "step": 0.01
+          }
+        ],
+        "multiple": [
+          "INT",
+          {
+            "default": 16,
+            "min": 1,
+            "max": 256
+          }
+        ]
+      }
+    },
+    "outputs": [
+      "IMAGE"
+    ]
+  },
+  "H3ExactKeepTone": {
+    "inputs": {
+      "required": {
+        "image": [
+          "IMAGE"
+        ],
+        "strength": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "min": 0,
+            "max": 1,
+            "step": 0.01
+          }
+        ]
+      },
+      "optional": {
+        "reference": [
+          "IMAGE"
+        ],
+        "mask": [
+          "MASK"
+        ],
+        "invert": [
+          "BOOLEAN",
+          {
+            "default": false
+          }
+        ]
+      }
+    },
+    "outputs": [
+      "IMAGE"
+    ]
+  },
+  "H3ExactEditProtect": {
+    "inputs": {
+      "required": {
+        "model": [
+          "MODEL"
+        ],
+        "vae": [
+          "VAE"
+        ],
+        "image": [
+          "IMAGE"
+        ],
+        "mode": [
+          [
+            "自动",
+            "始终",
+            "关闭"
+          ]
+        ],
+        "tolerance": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "min": 0.25,
+            "max": 4,
+            "step": 0.05
+          }
+        ]
+      },
+      "optional": {
+        "mask": [
+          "MASK"
+        ]
+      }
+    },
+    "outputs": [
+      "MODEL",
+      "H3_PROTECTION"
+    ]
+  },
+  "H3ExactRestore": {
+    "inputs": {
+      "required": {
+        "image": [
+          "IMAGE"
+        ],
+        "protection": [
+          "H3_PROTECTION"
+        ],
+        "feather": [
+          "INT",
+          {
+            "default": 16,
+            "min": 0,
+            "max": 256
+          }
+        ],
+        "remove_tint": [
+          "BOOLEAN",
+          {
+            "default": true
+          }
+        ]
+      }
+    },
+    "outputs": [
+      "IMAGE",
+      "MASK",
+      "STRING"
+    ]
+  },
+  "H3ExactTileSplit": {
+    "inputs": {
+      "required": {
+        "image": [
+          "IMAGE"
+        ],
+        "megapixels": [
+          "FLOAT",
+          {
+            "default": 0.0,
+            "min": 0,
+            "max": 128,
+            "step": 0.05
+          }
+        ],
+        "tile_megapixels": [
+          "FLOAT",
+          {
+            "default": 4.0,
+            "min": 0.25,
+            "max": 16,
+            "step": 0.05
+          }
+        ],
+        "overlap": [
+          "INT",
+          {
+            "default": 128,
+            "min": 0,
+            "max": 1024,
+            "step": 8
+          }
+        ],
+        "multiple": [
+          "INT",
+          {
+            "default": 32,
+            "min": 1,
+            "max": 256
+          }
+        ],
+        "max_growth": [
+          "FLOAT",
+          {
+            "default": 8.0,
+            "min": 1,
+            "max": 64,
+            "step": 0.5
+          }
+        ]
+      }
+    },
+    "outputs": [
+      "IMAGE",
+      "H3_TILE_PLAN"
+    ]
+  },
+  "H3ExactTileJoin": {
+    "inputs": {
+      "required": {
+        "tiles": [
+          "IMAGE"
+        ],
+        "plan": [
+          "H3_TILE_PLAN"
+        ],
+        "keep_colors": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "min": 0,
+            "max": 1,
+            "step": 0.05
+          }
+        ]
+      }
+    },
+    "outputs": [
+      "IMAGE"
+    ]
+  }
+}

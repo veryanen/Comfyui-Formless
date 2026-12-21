@@ -1,0 +1,22 @@
+{
+  "bytes": 17481,
+  "sha256": "d274bbac9475344469e527e92c6ba3371b7b1174b4de3aee114e49916ba8682c",
+  "files": [
+    {
+      "path": "ComfyUI-QuickFree/README.md",
+      "bytes": 992
+    },
+    {
+      "path": "ComfyUI-QuickFree/web/quick_free.js",
+      "bytes": 12930
+    },
+    {
+      "path": "ComfyUI-QuickFree/__init__.py",
+      "bytes": 12181
+    },
+    {
+      "path": "ComfyUI-QuickFree/__pycache__/__init__.cpython-313.pyc",
+      "bytes": 17674
+    }
+  ]
+}
