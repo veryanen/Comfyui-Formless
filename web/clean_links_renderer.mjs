@@ -275,20 +275,63 @@ export function installLinkRenderer(app, getConfig) {
         deferredHighlights: [],
         shiftHeld: false,
         animScheduled: false,
+        lazyTimestamp: 0,
+        lazyCanvas: null,
+        lazyGraph: null,
     };
 
     window.addEventListener("keydown", (e) => {
         if (e.key === "Shift" && !frameState.shiftHeld) {
             frameState.shiftHeld = true;
+            frameState.lazyTimestamp = 0;
             app.canvas?.setDirty(true, false);
         }
     });
     window.addEventListener("keyup", (e) => {
         if (e.key === "Shift" && frameState.shiftHeld) {
             frameState.shiftHeld = false;
+            frameState.lazyTimestamp = 0;
             app.canvas?.setDirty(true, false);
         }
     });
+
+    function populateFrameState(canvas, config) {
+        const graph = canvas?.graph;
+        frameState.allNodes = graph?._nodes || [];
+
+        const selectedNodes = config.highlightEnabled ? getSelectedNodes(canvas) : [];
+        frameState.hasSelection = selectedNodes.length > 0;
+
+        if (frameState.hasSelection) {
+            const traceAll = config.traceFullChain || frameState.shiftHeld;
+            frameState.highlightMap = computeHighlightedLinks(graph, selectedNodes, traceAll);
+        } else {
+            frameState.highlightMap = new Map();
+        }
+
+        if (config.orthogonalMode) {
+            frameState.busOffsets = computeBusOffsets(graph, config.busSpacing);
+        } else {
+            frameState.busOffsets = new Map();
+        }
+    }
+
+    // Fallback when another extension shadows `canvas.drawConnections` as an own-property
+    // on the LGraphCanvas instance, bypassing `canvasProto.drawConnections`.
+    function prepareLazyState(canvas, config) {
+        const now = performance.now();
+        const graph = canvas?.graph || null;
+        if (
+            now - frameState.lazyTimestamp >= 8 ||
+            frameState.lazyCanvas !== canvas ||
+            frameState.lazyGraph !== graph
+        ) {
+            frameState.lazyTimestamp = now;
+            frameState.lazyCanvas = canvas;
+            frameState.lazyGraph = graph;
+            populateFrameState(canvas, config);
+        }
+    }
 
     function scheduleFlowFrame(canvas) {
         if (frameState.animScheduled) return;
@@ -376,27 +419,11 @@ export function installLinkRenderer(app, getConfig) {
 
     canvasProto.drawConnections = function (ctx) {
         const config = getConfig();
-        const graph = this.graph;
 
         frameState.active = true;
+        frameState.lazyTimestamp = 0;
         frameState.deferredHighlights = [];
-        frameState.allNodes = graph?._nodes || [];
-
-        const selectedNodes = config.highlightEnabled ? getSelectedNodes(this) : [];
-        frameState.hasSelection = selectedNodes.length > 0;
-
-        if (frameState.hasSelection) {
-            const traceAll = config.traceFullChain || frameState.shiftHeld;
-            frameState.highlightMap = computeHighlightedLinks(graph, selectedNodes, traceAll);
-        } else {
-            frameState.highlightMap = new Map();
-        }
-
-        if (config.orthogonalMode) {
-            frameState.busOffsets = computeBusOffsets(graph, config.busSpacing);
-        } else {
-            frameState.busOffsets = new Map();
-        }
+        populateFrameState(this, config);
 
         const res = origDrawConnections.apply(this, arguments);
 
@@ -439,14 +466,37 @@ export function installLinkRenderer(app, getConfig) {
     ) {
         const config = getConfig();
 
-        if (!frameState.active || !link) {
+        if (!link) {
             return origRenderLink.apply(this, arguments);
+        }
+
+        const lazyMode = !frameState.active;
+        if (lazyMode) {
+            prepareLazyState(this, config);
         }
 
         const role = frameState.highlightMap.get(link.id);
         const busOffset = frameState.busOffsets.get(link.id) || 0;
 
         if (role && config.highlightEnabled) {
+            if (lazyMode) {
+                drawSingleStyledLink(
+                    ctx,
+                    a,
+                    b,
+                    link,
+                    color,
+                    role,
+                    config,
+                    config.orthogonalMode,
+                    busOffset,
+                    frameState.allNodes
+                );
+                if (config.animateFlow) {
+                    scheduleFlowFrame(this);
+                }
+                return;
+            }
             frameState.deferredHighlights.push({
                 a: [a[0], a[1]],
                 b: [b[0], b[1]],
