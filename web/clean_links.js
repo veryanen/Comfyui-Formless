@@ -43,7 +43,7 @@ function showToast(message) {
     if (app.extensionManager?.toast?.add) {
         app.extensionManager.toast.add({
             severity: "info",
-            summary: "Formless 连线整理",
+            summary: "Formless Studio 连线整理",
             detail: message,
             life: 1800,
         });
@@ -59,14 +59,14 @@ function showToast(message) {
             top: "54px",
             left: "50%",
             transform: "translateX(-50%)",
-            background: "#1c1d21",
-            color: "#e4e4e7",
-            border: "1px solid rgba(255, 255, 255, 0.1)",
-            borderRadius: "8px",
-            padding: "6px 14px",
+            background: "#0a1818",
+            color: "#ebf5f4",
+            border: "1px solid #1b3b3a",
+            borderRadius: "999px",
+            padding: "6px 15px",
             fontSize: "12px",
-            fontFamily: "system-ui, -apple-system, sans-serif",
-            boxShadow: "0 6px 20px rgba(0, 0, 0, 0.45)",
+            fontFamily: '"Inter", "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif',
+            boxShadow: "0 10px 28px rgba(0, 0, 0, 0.55)",
             zIndex: "99999",
             pointerEvents: "none",
             transition: "opacity 0.2s ease",
@@ -138,18 +138,18 @@ function createTopToolbar(config, actions) {
         tooltip.id = "formless-clean-links-tooltip";
         Object.assign(tooltip.style, {
             position: "fixed",
-            background: "#1c1d21",
-            color: "#e4e4e7",
-            border: "1px solid rgba(255, 255, 255, 0.1)",
-            borderRadius: "6px",
-            padding: "4px 9px",
+            background: "#0a1818",
+            color: "#ebf5f4",
+            border: "1px solid #1b3b3a",
+            borderRadius: "9px",
+            padding: "4px 10px",
             fontSize: "11px",
             whiteSpace: "nowrap",
             pointerEvents: "none",
             zIndex: "100000",
             opacity: "0",
             transition: "opacity 0.12s ease",
-            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.4)",
+            boxShadow: "0 8px 20px rgba(0, 0, 0, 0.55)",
         });
         document.body.appendChild(tooltip);
     }
@@ -179,7 +179,7 @@ function createTopToolbar(config, actions) {
 
         btn.addEventListener("mouseenter", () => {
             const active = isActiveFn ? isActiveFn() : false;
-            btn.style.background = active ? "#1a9bf0" : "rgba(255, 255, 255, 0.13)";
+            btn.style.background = active ? "#27a699" : "rgba(56, 201, 184, 0.16)";
             btn.style.color = "#ffffff";
             const rect = btn.getBoundingClientRect();
             tooltip.textContent = tipText;
@@ -209,38 +209,38 @@ function createTopToolbar(config, actions) {
         for (const { btn, isActiveFn } of buttons) {
             const active = isActiveFn ? isActiveFn() : false;
             btn.style.background = active
-                ? "#0b8ce9"
-                : "rgba(255, 255, 255, 0.06)";
-            btn.style.color = active ? "#ffffff" : "#a1a1aa";
+                ? "#1f8f83"
+                : "rgba(56, 201, 184, 0.08)";
+            btn.style.color = active ? "#effaf8" : "#8bb2ae";
         }
     }
 
     makeCircleBtn(
         ICONS.layout,
-        "Formless · 整理节点（有选中整理选中，否则整理全部） [Alt+L]",
+        "Formless Studio · 整理节点（有选中整理选中，否则整理全部） [Alt+L]",
         actions.layoutSmart
     );
     makeCircleBtn(
         ICONS.orthogonal,
-        "Formless · 电路板走线（横平竖直正交连线） [Alt+O]",
+        "Formless Studio · 电路板走线（横平竖直正交连线） [Alt+O]",
         actions.toggleOrthogonal,
         () => config.orthogonalMode
     );
     makeCircleBtn(
         ICONS.highlight,
-        "Formless · 选中高亮（点击节点高亮连线并暗化无关线） [Alt+H]",
+        "Formless Studio · 选中高亮（点击节点高亮连线并暗化无关线） [Alt+H]",
         actions.toggleHighlight,
         () => config.highlightEnabled
     );
     makeCircleBtn(
         ICONS.chain,
-        "Formless · 整链追踪（高亮整条上下游链路，或按住 Shift）",
+        "Formless Studio · 整链追踪（高亮整条上下游链路，或按住 Shift）",
         actions.toggleChain,
         () => config.traceFullChain
     );
     makeCircleBtn(
         ICONS.undo,
-        "Formless · 撤销上次自动排版 [Alt+Z]",
+        "Formless Studio · 撤销上次自动排版 [Alt+Z]",
         actions.undoLayout
     );
 
@@ -271,7 +271,15 @@ function createTopToolbar(config, actions) {
     }
 
     mountButtons();
-    const toolbarObserver = new MutationObserver(mountButtons);
+    let mountRaf = 0;
+    const scheduleMount = () => {
+        if (mountRaf) return;
+        mountRaf = requestAnimationFrame(() => {
+            mountRaf = 0;
+            mountButtons();
+        });
+    };
+    const toolbarObserver = new MutationObserver(scheduleMount);
     toolbarObserver.observe(document.body, { childList: true, subtree: true });
 
     return { bar, refreshStyles };

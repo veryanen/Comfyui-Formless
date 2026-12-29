@@ -1,0 +1,16 @@
+# Formless Studio + H3 OmniDirector Core Dependencies
+numpy>=1.24.0
+Pillow>=10.0.0
+requests>=2.31.0
+safetensors>=0.4.0
+
+# Node 5 Distant Face-Fix (CodeFormer + YuNet) & Fast AI Upscale (SPAN)
+opencv-python>=4.8.0
+spandrel-extra-arches>=0.2.0
+
+# Node 2 Studio Singing Cover (UVR MDX-Net + Seed-VC 44.1kHz)
+soundfile>=0.12.1
+librosa>=0.10.0
+munch>=4.0.0
+pyyaml>=6.0
+onnxruntime-gpu>=1.18.0

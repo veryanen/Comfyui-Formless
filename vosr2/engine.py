@@ -272,16 +272,16 @@ def _resolve_or_download_bundle(model_name: str) -> Path:
         ) from exc
 
     if dit_missing:
-        logging.info("[Comfyui-Formless/VOSR2] 正在下载 DiT 权重 (%s)...", HF_REPO_ID)
+        logging.info("[Formless Studio/VOSR2] 正在下载 DiT 权重 (%s)...", HF_REPO_ID)
         for f in _DIT_HF_FILES:
             hf_hub_download(HF_REPO_ID, f, local_dir=str(bundle_dir.parent))
     if vae_missing:
-        logging.info("[Comfyui-Formless/VOSR2] 正在下载 Qwen-Image 2D VAE (%s)...", HF_REPO_ID)
+        logging.info("[Formless Studio/VOSR2] 正在下载 Qwen-Image 2D VAE (%s)...", HF_REPO_ID)
         vae_dir.mkdir(parents=True, exist_ok=True)
         for f in _VAE_HF_FILES:
             hf_hub_download(HF_REPO_ID, f, local_dir=str(bundle_dir))
     if vision_missing:
-        logging.info("[Comfyui-Formless/VOSR2] 正在下载并转换 DINOv2-L (%s)...", HF_REPO_ID)
+        logging.info("[Formless Studio/VOSR2] 正在下载并转换 DINOv2-L (%s)...", HF_REPO_ID)
         src = hf_hub_download(HF_REPO_ID, _DINOV2_HF_FILE)
         _convert_dinov2_pth_to_safetensors(Path(src), bundle_dir / _VISION_FILENAMES[0])
 
@@ -439,10 +439,10 @@ class VOSR2RuntimeBundle:
         if self._compiled_dit is None:
             try:
                 self._compiled_dit = torch.compile(model.forward_flexible, mode="default", dynamic=False)
-                logging.info("[Comfyui-Formless/VOSR2] torch.compile 已启用（首次运行将编译预热）")
+                logging.info("[Formless Studio/VOSR2] torch.compile 已启用（首次运行将编译预热）")
             except Exception as exc:
                 self._compile_failed = True
-                logging.warning("[Comfyui-Formless/VOSR2] torch.compile 初始化失败，自动回退 eager: %s", exc)
+                logging.warning("[Formless Studio/VOSR2] torch.compile 初始化失败，自动回退 eager: %s", exc)
                 return model.forward_flexible
         return self._compiled_dit
 
@@ -461,7 +461,7 @@ class VOSR2RuntimeBundle:
             if use_compile and not self._compile_failed:
                 self._compile_failed = True
                 self._compiled_dit = None
-                logging.warning("[Comfyui-Formless/VOSR2] torch.compile 运行失败，已自动回退 eager: %s", exc)
+                logging.warning("[Formless Studio/VOSR2] torch.compile 运行失败，已自动回退 eager: %s", exc)
                 return self.dit_patcher.model.forward_flexible(inp, t_cur, t_next, [z_cond])
             raise
 
@@ -543,7 +543,7 @@ def get_or_load_bundle(model_name: str, dtype_name: str) -> VOSR2RuntimeBundle:
     _BUNDLE_CACHE["key"] = cache_key
     _BUNDLE_CACHE["bundle"] = bundle
     logging.info(
-        "[Comfyui-Formless/VOSR2] 已加载模型包 %s (dtype=%s, attn=%s, 耗时 %.2fs)",
+        "[Formless Studio/VOSR2] 已加载模型包 %s (dtype=%s, attn=%s, 耗时 %.2fs)",
         bundle_dir,
         compute_dtype,
         get_attention_backend(),
@@ -680,7 +680,7 @@ def _run_batched_with_oom_retry(items: list, max_batch: int, fn):
             if cur_batch <= 1:
                 raise
             cur_batch = max(1, cur_batch // 2)
-            logging.warning("[Comfyui-Formless/VOSR2] 检测到显存紧张，自动将分块批大小降至 %d", cur_batch)
+            logging.warning("[Formless Studio/VOSR2] 检测到显存紧张，自动将分块批大小降至 %d", cur_batch)
     return outputs
 
 
@@ -719,7 +719,7 @@ def _encode_tiled_fast(
             fallback_tile = 512
             if min(pad.shape[2], pad.shape[3]) <= fallback_tile:
                 raise
-            logging.warning("[Comfyui-Formless/VOSR2] 整图 VAE 编码显存不足，自动回退至 %d 分块编码", fallback_tile)
+            logging.warning("[Formless Studio/VOSR2] 整图 VAE 编码显存不足，自动回退至 %d 分块编码", fallback_tile)
             return _encode_tiled_fast(vae, x_pm1, fallback_tile, 64, use_amp, device)
 
     h_pos = _make_tile_grid(lh, lt_size, lt_overlap)
@@ -792,7 +792,7 @@ def _decode_tiled_fast(
             fallback_tile = 512
             if min(lh, lw) * AE_FACTOR <= fallback_tile:
                 raise
-            logging.warning("[Comfyui-Formless/VOSR2] 整图 VAE 解码显存不足，自动回退至 %d 分块解码", fallback_tile)
+            logging.warning("[Formless Studio/VOSR2] 整图 VAE 解码显存不足，自动回退至 %d 分块解码", fallback_tile)
             return _decode_tiled_fast(vae, sr_latent, mean, inv_std, fallback_tile, 64, use_amp, device)
 
     h_pos = _make_tile_grid(lh, lt_size, lt_overlap)
@@ -1244,7 +1244,7 @@ def run_vosr2_upscale(
 
     elapsed = time.perf_counter() - t_start
     logging.info(
-        "[Comfyui-Formless/VOSR2] 完成 %d 帧 %dx%d -> %dx%d 超分 (模式=%s, 显存策略=%s, attn=%s, 耗时 %.2fs)",
+        "[Formless Studio/VOSR2] 完成 %d 帧 %dx%d -> %dx%d 超分 (模式=%s, 显存策略=%s, attn=%s, 耗时 %.2fs)",
         b,
         src_w,
         src_h,

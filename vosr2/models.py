@@ -70,12 +70,12 @@ def _fast_attention(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, heads: in
     ):
         try:
             if not _SAGE_LOGGED:
-                logging.info("[Comfyui-Formless/VOSR2] Attention backend: SageAttention")
+                logging.info("[Formless Studio/VOSR2] Attention backend: SageAttention")
                 _SAGE_LOGGED = True
             return attention_sage(q, k, v, heads, skip_reshape=True, skip_output_reshape=True)
         except Exception as exc:
             _SAGE_FAILED = True
-            logging.warning("[Comfyui-Formless/VOSR2] SageAttention failed, falling back to SDPA: %s", exc)
+            logging.warning("[Formless Studio/VOSR2] SageAttention failed, falling back to SDPA: %s", exc)
     return F.scaled_dot_product_attention(q, k, v)
 
 

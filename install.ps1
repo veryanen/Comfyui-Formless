@@ -18,18 +18,18 @@ if ((Split-Path -Leaf $targetRoot) -eq 'custom_nodes') {
 if (-not (Test-Path -LiteralPath (Join-Path $targetRoot 'main.py'))) { throw 'This folder does not contain ComfyUI main.py.' }
 $customRoot = Join-Path $targetRoot 'custom_nodes'
 $inputRoot = Join-Path $targetRoot 'input'
-foreach ($oldName in @('H3-Exact-Tools', 'ComfyUI-QuickFree', 'Formless')) {
+foreach ($oldName in @('H3-Exact-Tools', 'ComfyUI-QuickFree', 'Formless', 'Comfyui-Formless', 'ComfyUI-H3-OmniDirector')) {
     if (Test-Path -LiteralPath (Join-Path $customRoot $oldName)) {
         Write-Warning ('Disable the old ' + $oldName + ' folder before restarting to avoid duplicate nodes or toolbar buttons.')
     }
 }
 New-Item -ItemType Directory -Path $customRoot -Force | Out-Null
 New-Item -ItemType Directory -Path $inputRoot -Force | Out-Null
-$destination = [System.IO.Path]::GetFullPath((Join-Path $customRoot 'Comfyui-Formless'))
+$destination = [System.IO.Path]::GetFullPath((Join-Path $customRoot 'Formless-Studio'))
 if ($destination -ine $packageRoot) {
-    if (Test-Path -LiteralPath $destination) { throw 'Comfyui-Formless already exists. No files were overwritten.' }
+    if (Test-Path -LiteralPath $destination) { throw 'Formless-Studio already exists. No files were overwritten.' }
     Copy-Item -LiteralPath $packageRoot -Destination $destination -Recurse
 }
 $demoTarget = Join-Path $inputRoot 'h3_exact_demo.png'
 if (-not (Test-Path -LiteralPath $demoTarget)) { Copy-Item -LiteralPath (Join-Path $packageRoot 'h3_exact_demo.png') -Destination $demoTarget }
-Write-Host 'Installed Comfyui-Formless. Install rgthree-comfy if needed, restart ComfyUI, then import Formless-MiniMax-H3-ZH.json.'
+Write-Host 'Installed Formless Studio. Restart ComfyUI and refresh your browser (Ctrl+Shift+R).'

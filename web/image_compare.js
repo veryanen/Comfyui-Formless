@@ -1,5 +1,6 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
+import { applyFormlessNodeTheme } from "./formless_theme.mjs";
 
 const TARGET_NODE = "H3ExactImageCompare";
 const SUPPORTS_PLUS_LIGHTER =
@@ -18,9 +19,10 @@ function injectCompareStyles() {
       height: 100%;
       display: flex;
       flex-direction: column;
-      padding: 2px 0 4px;
-      color: var(--input-text, #dddddd);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      padding: 6px 8px 8px;
+      background: #050a0a;
+      color: #ebf5f4;
+      font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 12px;
       user-select: none;
       -webkit-user-select: none;
@@ -37,9 +39,9 @@ function injectCompareStyles() {
       min-height: 0;
       width: 100%;
       height: 100%;
-      background: var(--comfy-menu-bg, #282828);
-      border: 1px solid var(--border-color, #424242);
-      border-radius: 8px;
+      background: #050a0a;
+      border: 1px solid #173433;
+      border-radius: 14px;
       overflow: hidden;
     }
     .flcmp-stage {
@@ -47,7 +49,7 @@ function injectCompareStyles() {
       flex: 1 1 auto;
       min-height: 140px;
       width: 100%;
-      background: #181818;
+      background: linear-gradient(160deg, #0d2322 0%, #050c0c 100%);
       overflow: hidden;
       cursor: ew-resize;
       touch-action: none;
@@ -73,28 +75,30 @@ function injectCompareStyles() {
     }
     .flcmp-zoom-pill {
       position: absolute;
-      top: 8px;
-      right: 8px;
-      padding: 2px 8px;
-      border-radius: 10px;
-      background: rgba(20, 20, 22, 0.82);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #eeeeee;
+      top: 9px;
+      right: 9px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(5, 12, 12, 0.86);
+      backdrop-filter: blur(6px);
+      border: 1px solid #1d3c3b;
+      color: #62e3d4;
       font-size: 11px;
-      font-weight: 500;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
       cursor: pointer;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.15s ease, background 0.12s ease;
+      transition: opacity 0.15s ease, background 0.12s ease, border-color 0.12s ease;
     }
     .flcmp-zoom-pill.is-visible {
       opacity: 1;
       pointer-events: auto;
     }
     .flcmp-zoom-pill:hover {
-      background: rgba(45, 48, 54, 0.94);
-      border-color: rgba(255, 255, 255, 0.32);
+      background: #143332;
+      border-color: #38c9b8;
+      color: #ffffff;
     }
     .flcmp-img {
       position: absolute;
@@ -121,20 +125,21 @@ function injectCompareStyles() {
       justify-content: center;
       padding: 12px;
       text-align: center;
-      color: var(--descrip-text, #888888);
+      color: #709390;
       font-size: 12px;
       pointer-events: none;
     }
     .flcmp-meta {
       position: absolute;
-      right: 8px;
-      bottom: 8px;
-      padding: 2px 7px;
-      border-radius: 10px;
-      background: rgba(20, 20, 22, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: rgba(235, 235, 235, 0.9);
-      font-size: 10px;
+      right: 9px;
+      bottom: 9px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(5, 12, 12, 0.86);
+      backdrop-filter: blur(6px);
+      border: 1px solid #1d3c3b;
+      color: #8bb2ae;
+      font-size: 10.5px;
       font-variant-numeric: tabular-nums;
       pointer-events: none;
       opacity: 0;
@@ -146,22 +151,22 @@ function injectCompareStyles() {
     }
     .flcmp-bar {
       flex-shrink: 0;
-      height: 40px;
-      padding: 0 10px;
+      height: 44px;
+      padding: 0 12px;
       display: flex;
       align-items: center;
-      gap: 8px;
-      background: var(--comfy-input-bg, #222222);
-      border-top: 1px solid var(--border-color, #3b3b3b);
+      gap: 9px;
+      background: #0b1c1c;
+      border-top: 1px solid #152e2d;
     }
     .flcmp-tag-btn {
-      min-width: 24px;
-      height: 22px;
-      padding: 0 6px;
-      border-radius: 4px;
-      border: 1px solid var(--border-color, #444444);
-      background: #2b2b2b;
-      color: var(--descrip-text, #9e9e9e);
+      min-width: 28px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid #1a3a39;
+      background: #0e2524;
+      color: #8bb2ae;
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
@@ -171,13 +176,14 @@ function injectCompareStyles() {
       transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
     }
     .flcmp-tag-btn:hover {
-      background: #363636;
-      color: #ffffff;
+      background: #143332;
+      border-color: #38c9b8;
+      color: #ebf5f4;
     }
     .flcmp-tag-btn.is-active {
-      background: var(--p-primary-color, #0b8ce9);
-      border-color: var(--p-primary-color, #0b8ce9);
-      color: #ffffff;
+      background: #1f8f83;
+      border-color: #38c9b8;
+      color: #effaf8;
     }
     .flcmp-slider-wrap {
       flex: 1 1 auto;
@@ -198,14 +204,14 @@ function injectCompareStyles() {
       touch-action: none;
     }
     .flcmp-slider::-webkit-slider-runnable-track {
-      height: 6px;
+      height: 5px;
       border-radius: 999px;
       background: linear-gradient(
         to right,
-        var(--p-primary-color, #0b8ce9) 0%,
-        var(--p-primary-color, #0b8ce9) var(--flcmp-pct, 50%),
-        #3a3a3a var(--flcmp-pct, 50%),
-        #3a3a3a 100%
+        #38c9b8 0%,
+        #38c9b8 var(--flcmp-pct, 50%),
+        #162e2d var(--flcmp-pct, 50%),
+        #162e2d 100%
       );
     }
     .flcmp-slider::-webkit-slider-thumb {
@@ -213,10 +219,10 @@ function injectCompareStyles() {
       -webkit-appearance: none;
       width: 14px;
       height: 14px;
-      margin-top: -4px;
+      margin-top: -4.5px;
       border-radius: 50%;
-      background: #f2f4f7;
-      border: 2px solid var(--p-primary-color, #0b8ce9);
+      background: #ffffff;
+      border: 2.5px solid #38c9b8;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
       transition: transform 0.1s ease;
     }
@@ -225,28 +231,29 @@ function injectCompareStyles() {
       transform: scale(1.14);
     }
     .flcmp-slider::-moz-range-track {
-      height: 6px;
+      height: 5px;
       border-radius: 999px;
-      background: #3a3a3a;
+      background: #162e2d;
     }
     .flcmp-slider::-moz-range-progress {
-      height: 6px;
+      height: 5px;
       border-radius: 999px;
-      background: var(--p-primary-color, #0b8ce9);
+      background: #38c9b8;
     }
     .flcmp-slider::-moz-range-thumb {
       width: 14px;
       height: 14px;
       border-radius: 50%;
-      background: #f2f4f7;
-      border: 2px solid var(--p-primary-color, #0b8ce9);
+      background: #ffffff;
+      border: 2.5px solid #38c9b8;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
     }
     .flcmp-pct {
-      min-width: 34px;
+      min-width: 36px;
       text-align: right;
-      font-size: 11px;
-      color: var(--descrip-text, #aaaaaa);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #44cfc0;
       font-variant-numeric: tabular-nums;
     }
   `;
@@ -282,6 +289,7 @@ class FormlessImageCompareController {
       this.ratio = Math.max(0, Math.min(1, saved.ratio));
     }
 
+    applyFormlessNodeTheme(node);
     this._buildUI();
     this._setupNode();
 
@@ -564,6 +572,7 @@ class FormlessImageCompareController {
     const origConfigure = this.node.onConfigure;
     this.node.onConfigure = (...args) => {
       const r = origConfigure?.apply(this.node, args);
+      applyFormlessNodeTheme(this.node);
       const saved = this.node.properties?.formless_compare;
       if (saved) {
         if (typeof saved.ratio === "number" && Number.isFinite(saved.ratio)) {

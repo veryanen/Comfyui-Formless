@@ -1,4 +1,4 @@
-"""Seven narrowly scoped H3 helpers. Uses only ComfyUI, torch, NumPy, Pillow."""
+"""Formless Studio — Unified Image, Outpaint, VOSR 2.0, Annotation & MiniMax H3 OmniDirector Suite."""
 import os
 import torch
 from .color import kept_color
@@ -11,23 +11,48 @@ from .mask_crop import analyze_mask,crop_by_mask,outpaint_smart_crop,restore_by_
 from .save_image import FORMAT_OPTIONS as SAVE_FORMAT_OPTIONS,save_optimal_images,register_save_routes
 from .image_compare import prepare_compare_previews
 from .vosr2 import list_vosr2_models,run_vosr2_upscale
+from .lora_stack import apply_lora_stack,register_lora_routes
+from .video_to_mp3 import BITRATE_OPTIONS as VIDEO_MP3_BITRATES,convert_video_to_mp3,register_video_mp3_routes
+from .video_trim import TRIM_MODE_OPTIONS as VIDEO_TRIM_MODES,trim_video_clip,register_video_trim_routes
+from .video_compare import ANY_VIDEO,prepare_video_compare,register_video_compare_routes
+from .batch_image import (
+    RUN_MODES as BATCH_IMG_RUN_MODES,
+    SORT_OPTIONS as BATCH_IMG_SORT_OPTIONS,
+    NAME_MODES as BATCH_IMG_NAME_MODES,
+    CONFLICT_MODES as BATCH_IMG_CONFLICT_MODES,
+    compute_batch_load_signature,
+    load_batch_images,
+    save_batch_images,
+    register_batch_image_routes,
+)
+from .omni_director import (
+    NODE_CLASS_MAPPINGS as _OMNI_CLASSES,
+    NODE_DISPLAY_NAME_MAPPINGS as _OMNI_DISPLAY_NAMES,
+    register_routes as _register_omni_routes,
+)
 
-CAT_IO='Formless/输入输出'
-CAT_UPSCALE='Formless/超分放大'
-CAT_TILING='Formless/分块处理'
-CAT_MASK='Formless/遮罩'
-CAT_EDIT='Formless/编辑修复'
-_PKG_MODULE=f'custom_nodes.{os.path.basename(os.path.dirname(os.path.abspath(__file__)))}'
+CAT_IO='Formless Studio/输入输出'
+CAT_UPSCALE='Formless Studio/超分放大'
+CAT_TILING='Formless Studio/分块处理'
+CAT_MASK='Formless Studio/遮罩'
+CAT_EDIT='Formless Studio/编辑修复'
+CAT_UTIL='Formless Studio/实用工具'
+CAT_MODEL='Formless Studio/模型'
+CAT_OMNI='Formless Studio/H3 导演工作台'
+_PKG_MODULE='custom_nodes.Formless Studio'
 
 class _OwnModule(type):
     # Prevent misbehaving packs (e.g. ComfyUI-Workflow-Encrypt re-exporting global NODE_CLASS_MAPPINGS)
-    # from hijacking RELATIVE_PYTHON_MODULE on Comfyui-Formless nodes during startup.
+    # from hijacking RELATIVE_PYTHON_MODULE on Formless Studio nodes during startup.
     def __setattr__(cls,key,value):
         if key=='RELATIVE_PYTHON_MODULE' and value!=_PKG_MODULE:return
         super().__setattr__(key,value)
 
 class _FormlessNode(metaclass=_OwnModule):
     RELATIVE_PYTHON_MODULE=_PKG_MODULE
+
+def _brand_omni_node(cls):
+    return type(cls.__name__,(_FormlessNode,cls),{'CATEGORY':CAT_OMNI,'RELATIVE_PYTHON_MODULE':_PKG_MODULE})
 
 def field(typ,default,**options):return (typ,{'default':default,**options})
 
@@ -252,11 +277,164 @@ class VOSR2Upscale(_FormlessNode):
             temporal_cache=temporal_cache,
         ),)
 
-NODE_CLASS_MAPPINGS={'H3ExactCanvas':Canvas,'H3ExactFloatScale':FloatScale,'H3ExactKeepTone':KeepTone,'H3ExactEditProtect':EditProtect,'H3ExactRestore':Restore,'H3ExactTileSplit':TileSplit,'H3ExactTileJoin':TileJoin,'H3ExactMaskAnalyze':MaskAnalyze,'H3ExactMaskCrop':MaskCrop,'H3ExactOutpaintCrop':OutpaintSmartCrop,'H3ExactMaskRestore':MaskRestore,'H3ExactSaveImage':SaveOptimalImage,'H3ExactImageCompare':ImageCompare,'H3ExactVOSR2Upscale':VOSR2Upscale}
-NODE_DISPLAY_NAME_MAPPINGS={'H3ExactCanvas':'加载图片与画布预处理','H3ExactFloatScale':'浮点放大','H3ExactKeepTone':'编辑保色','H3ExactEditProtect':'编辑保护','H3ExactRestore':'恢复原图像素','H3ExactTileSplit':'图像分块','H3ExactTileJoin':'分块拼接','H3ExactMaskAnalyze':'遮罩分析','H3ExactMaskCrop':'遮罩裁剪','H3ExactOutpaintCrop':'扩图智能裁剪','H3ExactMaskRestore':'遮罩裁剪恢复','H3ExactSaveImage':'保存图像','H3ExactImageCompare':'图像对比','H3ExactVOSR2Upscale':'VOSR 2.0 极速超分'}
+class WorkflowNote(_FormlessNode):
+    CATEGORY=CAT_UTIL;FUNCTION='run'
+    RETURN_TYPES=();RETURN_NAMES=()
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            'required':{
+                'title':field('STRING','工作流标注',multiline=False,tooltip='标注卡片标题（同时同步到节点标题栏）'),
+                'content':field('STRING','双击此处编辑标注内容...\n\n# 使用步骤\n- 节点①：**上传参考图**并设置基础参数\n- 节点②：点击运行即可自动生成',multiline=True,tooltip='支持 # 标题、**重点加粗**、`标签`、- 列表、> 提示块与 ①②③ 步骤自动高亮'),
+                'font_size':field('INT',20,min=14,max=48,step=2,tooltip='正文字号大小（默认 20px，画布缩小时依然清晰易读）'),
+                'accent':(['翡翠青','琥珀金','电光蓝','珊瑚红','极光紫'],{'default':'翡翠青','tooltip':'卡片主题强调色'}),
+            }
+        }
+    def run(self,title='',content='',font_size=20,accent='翡翠青'):
+        return ()
+
+class LoraStackLoader(_FormlessNode):
+    CATEGORY=CAT_MODEL;FUNCTION='run'
+    RETURN_TYPES=('MODEL','CLIP');RETURN_NAMES=('模型','CLIP')
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            'required':{
+                'model':('MODEL',),
+                'lora_stack_json':field('STRING','[]',multiline=False,tooltip='多 LoRA 堆栈配置（由面板自动维护，支持任意数量增删与独立开关）'),
+            },
+            'optional':{
+                'clip':('CLIP',),
+            },
+        }
+    def run(self,model,lora_stack_json='[]',clip=None):
+        return apply_lora_stack(model,lora_stack_json,clip)
+
+class VideoToMP3(_FormlessNode):
+    CATEGORY=CAT_UTIL;FUNCTION='run';OUTPUT_NODE=True
+    RETURN_TYPES=('AUDIO','STRING');RETURN_NAMES=('音频','MP3路径')
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            'required':{
+                'video_path':field('STRING','',multiline=False,tooltip='点击节点内上传区选择或拖入视频文件'),
+                'bitrate':(VIDEO_MP3_BITRATES,{'default':VIDEO_MP3_BITRATES[0],'tooltip':'输出 MP3 音频码率（默认 320k 最高音质）'}),
+                'start_sec':field('FLOAT',0.,min=0.,max=86400.,step=.5,tooltip='截取起始秒数（0 表示从视频开头提取）'),
+                'end_sec':field('FLOAT',0.,min=0.,max=86400.,step=.5,tooltip='截取结束秒数（0 表示提取到视频结尾）'),
+                'filename_prefix':field('STRING','Formless_Audio',multiline=False,tooltip='导出 MP3 文件名前缀'),
+                'save_path':field('STRING','',multiline=False,tooltip='留空保存到 ComfyUI 默认 output 目录，或点右上角选择自定义目录'),
+            }
+        }
+    def run(self,video_path='',bitrate=VIDEO_MP3_BITRATES[0],start_sec=0.,end_sec=0.,filename_prefix='Formless_Audio',save_path=''):
+        return convert_video_to_mp3(video_path=video_path,bitrate=bitrate,start_sec=start_sec,end_sec=end_sec,filename_prefix=filename_prefix,save_path=save_path)
+
+class VideoTrim(_FormlessNode):
+    CATEGORY=CAT_UTIL;FUNCTION='run';OUTPUT_NODE=True
+    RETURN_TYPES=('STRING','FLOAT');RETURN_NAMES=('视频路径','裁剪时长')
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            'required':{
+                'video_path':field('STRING','',multiline=False,tooltip='点击节点内上传区选择或拖入视频文件'),
+                'start_sec':field('FLOAT',0.,min=0.,max=86400.,step=.1,tooltip='裁剪起始时间（秒，0 表示从头开始）'),
+                'end_sec':field('FLOAT',0.,min=0.,max=86400.,step=.1,tooltip='裁剪结束时间（秒，0 表示到视频结尾）'),
+                'trim_mode':(VIDEO_TRIM_MODES,{'default':VIDEO_TRIM_MODES[0],'tooltip':'帧精准裁剪确保起止帧精确无黑屏；极速无损直切按关键帧秒出'}),
+                'keep_audio':field('BOOLEAN',True,tooltip='保留视频原声，关闭则导出静音视频'),
+                'filename_prefix':field('STRING','Formless_Clip',multiline=False,tooltip='导出裁剪视频的文件名前缀'),
+                'save_path':field('STRING','',multiline=False,tooltip='留空保存到 ComfyUI 默认 output 目录，或点右上角选择自定义目录'),
+            },
+            'optional':{
+                'video_path_in':('STRING',{'forceInput':True,'tooltip':'可选：接入上游节点输出的视频路径'}),
+            },
+        }
+    def run(self,video_path='',start_sec=0.,end_sec=0.,trim_mode=VIDEO_TRIM_MODES[0],keep_audio=True,filename_prefix='Formless_Clip',save_path='',video_path_in=None):
+        src=str(video_path_in).strip() if video_path_in else video_path
+        return trim_video_clip(video_path=src,start_sec=start_sec,end_sec=end_sec,trim_mode=trim_mode,keep_audio=keep_audio,filename_prefix=filename_prefix,save_path=save_path)
+
+class VideoCompare(_FormlessNode):
+    CATEGORY=CAT_IO;FUNCTION='run';OUTPUT_NODE=True
+    RETURN_TYPES=('STRING','STRING');RETURN_NAMES=('视频A路径','视频B路径')
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            'required':{
+                'upload_a':field('STRING','',multiline=False,tooltip='自定义上传视频 A 路径（由节点内上传按钮自动维护）'),
+                'upload_b':field('STRING','',multiline=False,tooltip='自定义上传视频 B 路径（由节点内上传按钮自动维护）'),
+                'fps':field('FLOAT',24.,min=1.,max=120.,step=1.,tooltip='当接入上游 IMAGE 帧序列时使用的封装帧率（默认 24fps）'),
+            },
+            'optional':{
+                'video_a':(ANY_VIDEO,{'tooltip':'可选：接入上游视频 A（支持 IMAGE 帧序列、VIDEO 对象或视频路径字符串）'}),
+                'video_b':(ANY_VIDEO,{'tooltip':'可选：接入上游视频 B（支持 IMAGE 帧序列、VIDEO 对象或视频路径字符串）'}),
+            },
+        }
+    def run(self,upload_a='',upload_b='',fps=24.,video_a=None,video_b=None):
+        return prepare_video_compare(video_a=video_a,video_b=video_b,upload_a=upload_a,upload_b=upload_b,fps=fps)
+
+class BatchLoadImage(_FormlessNode):
+    CATEGORY=CAT_IO;FUNCTION='run'
+    RETURN_TYPES=('IMAGE','MASK','STRING','INT','INT')
+    RETURN_NAMES=('图像','遮罩','文件名','当前序号','总数')
+    OUTPUT_IS_LIST=(True,True,True,True,False)
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            'required':{
+                'folder_path':field('STRING','',multiline=False,tooltip='点击右上角「选择文件夹」或直接拖入多张图片'),
+                'run_mode':(BATCH_IMG_RUN_MODES,{'default':BATCH_IMG_RUN_MODES[0],'tooltip':'全部逐张运行：点一次运行自动一张一张跑完所有图；单张调试：只跑当前选中的第 N 张'}),
+                'current_index':field('INT',1,min=1,max=999999,step=1,tooltip='单张调试模式下的目标图片序号（从 1 开始）'),
+                'start_index':field('INT',1,min=1,max=999999,step=1,tooltip='全部逐张运行模式下的起始序号（支持断点续跑）'),
+                'max_count':field('INT',0,min=0,max=999999,step=1,tooltip='本次最多运行的图片张数（0 表示跑完全部）'),
+                'sort_mode':(BATCH_IMG_SORT_OPTIONS,{'default':BATCH_IMG_SORT_OPTIONS[0],'tooltip':'文件扫描排序方式（默认按数字自然排序）'}),
+                'include_subfolders':field('BOOLEAN',False,tooltip='是否递归扫描子文件夹内的图片'),
+            }
+        }
+    def run(self,folder_path='',run_mode=BATCH_IMG_RUN_MODES[0],current_index=1,start_index=1,max_count=0,sort_mode=BATCH_IMG_SORT_OPTIONS[0],include_subfolders=False):
+        return load_batch_images(folder_path=folder_path,run_mode=run_mode,current_index=current_index,start_index=start_index,max_count=max_count,sort_mode=sort_mode,include_subfolders=include_subfolders)
+    @classmethod
+    def IS_CHANGED(cls,folder_path='',run_mode=BATCH_IMG_RUN_MODES[0],current_index=1,start_index=1,max_count=0,sort_mode=BATCH_IMG_SORT_OPTIONS[0],include_subfolders=False):
+        return compute_batch_load_signature(folder_path,run_mode,current_index,start_index,max_count,sort_mode,include_subfolders)
+
+class BatchSaveImage(_FormlessNode):
+    CATEGORY=CAT_IO;FUNCTION='run';OUTPUT_NODE=True
+    RETURN_TYPES=('IMAGE','STRING')
+    RETURN_NAMES=('图像','保存路径')
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            'required':{
+                'images':('IMAGE',),
+                'save_path':field('STRING','',multiline=False,tooltip='留空保存到 output/Formless_Batch；支持绝对路径或相对路径，支持 %date:yyyy-MM-dd%'),
+                'name_mode':(BATCH_IMG_NAME_MODES,{'default':BATCH_IMG_NAME_MODES[0],'tooltip':'配合「批量加载图像」的「文件名」端口可直接按原文件名或前后缀保存'}),
+                'filename_prefix':field('STRING','Formless',multiline=False,tooltip='文件名前缀或后缀（支持 %date:yyyy-MM-dd%）'),
+                'format':(SAVE_FORMAT_OPTIONS,{'default':SAVE_FORMAT_OPTIONS[0],'tooltip':'与保存图像节点一致的无损/高画质极限体积策略'}),
+                'conflict_mode':(BATCH_IMG_CONFLICT_MODES,{'default':BATCH_IMG_CONFLICT_MODES[0],'tooltip':'遇到同名文件时自动递增编号不覆盖，或直接覆盖同名文件'}),
+                'save_metadata':field('BOOLEAN',False,tooltip='嵌入 ComfyUI 工作流元数据（拖回画布可还原工作流；默认关闭以保护工作流并减小体积）'),
+            },
+            'optional':{
+                'filename':('STRING',{'forceInput':True,'tooltip':'可选：连「批量加载图像」的「文件名」端口即可保留原文件名'}),
+                'index':('INT',{'forceInput':True,'tooltip':'可选：连「批量加载图像」的「当前序号」端口用于标注序号'}),
+            },
+            'hidden':{'prompt':'PROMPT','extra_pnginfo':'EXTRA_PNGINFO','unique_id':'UNIQUE_ID'},
+        }
+    def run(self,images,save_path='',name_mode=BATCH_IMG_NAME_MODES[0],filename_prefix='Formless',format=SAVE_FORMAT_OPTIONS[0],conflict_mode=BATCH_IMG_CONFLICT_MODES[0],save_metadata=False,filename=None,index=None,prompt=None,extra_pnginfo=None,unique_id=None):
+        return save_batch_images(images=images,save_path=save_path,name_mode=name_mode,filename_prefix=filename_prefix,format_mode=format,conflict_mode=conflict_mode,save_metadata=save_metadata,filename=filename,index=index,prompt=prompt,extra_pnginfo=extra_pnginfo,unique_id=unique_id)
+
+NODE_CLASS_MAPPINGS={'H3ExactCanvas':Canvas,'H3ExactFloatScale':FloatScale,'H3ExactKeepTone':KeepTone,'H3ExactEditProtect':EditProtect,'H3ExactRestore':Restore,'H3ExactTileSplit':TileSplit,'H3ExactTileJoin':TileJoin,'H3ExactMaskAnalyze':MaskAnalyze,'H3ExactMaskCrop':MaskCrop,'H3ExactOutpaintCrop':OutpaintSmartCrop,'H3ExactMaskRestore':MaskRestore,'H3ExactSaveImage':SaveOptimalImage,'H3ExactImageCompare':ImageCompare,'H3ExactVOSR2Upscale':VOSR2Upscale,'H3ExactNote':WorkflowNote,'H3ExactLoraLoader':LoraStackLoader,'H3ExactVideoToMP3':VideoToMP3,'H3ExactVideoTrim':VideoTrim,'H3ExactVideoCompare':VideoCompare,'H3ExactBatchLoadImage':BatchLoadImage,'H3ExactBatchSaveImage':BatchSaveImage}
+NODE_DISPLAY_NAME_MAPPINGS={'H3ExactCanvas':'加载图片与画布预处理','H3ExactFloatScale':'浮点放大','H3ExactKeepTone':'编辑保色','H3ExactEditProtect':'编辑保护','H3ExactRestore':'恢复原图像素','H3ExactTileSplit':'图像分块','H3ExactTileJoin':'分块拼接','H3ExactMaskAnalyze':'遮罩分析','H3ExactMaskCrop':'遮罩裁剪','H3ExactOutpaintCrop':'扩图智能裁剪','H3ExactMaskRestore':'遮罩裁剪恢复','H3ExactSaveImage':'保存图像','H3ExactImageCompare':'图像对比','H3ExactVOSR2Upscale':'VOSR 2.0 极速超分','H3ExactNote':'工作流标注','H3ExactLoraLoader':'多 LoRA 加载器','H3ExactVideoToMP3':'视频转 MP3','H3ExactVideoTrim':'视频裁剪','H3ExactVideoCompare':'视频对比','H3ExactBatchLoadImage':'批量加载图像','H3ExactBatchSaveImage':'批量保存图像'}
+
+for _omni_key,_omni_cls in _OMNI_CLASSES.items():
+    NODE_CLASS_MAPPINGS[_omni_key]=_brand_omni_node(_omni_cls)
+NODE_DISPLAY_NAME_MAPPINGS.update(_OMNI_DISPLAY_NAMES)
+
 WEB_DIRECTORY='./web'
 
-# Formless integrates memory toolbar actions and native save folder picker without adding extra graph UI chrome.
+# Formless Studio integrates memory toolbar actions, native save folder picker, LoRA list API, and H3 OmniDirector REST routes.
 from .memory import register_routes
 register_routes()
 register_save_routes()
+register_lora_routes()
+register_video_mp3_routes()
+register_video_trim_routes()
+register_video_compare_routes()
+register_batch_image_routes()
+_register_omni_routes()

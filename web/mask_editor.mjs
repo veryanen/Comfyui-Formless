@@ -20,9 +20,9 @@ function injectMaskEditorStyles() {
       position: fixed;
       inset: 0;
       z-index: 100001;
-      background: #141518;
-      color: var(--input-text, #e2e2e2);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #040909;
+      color: #ebf5f4;
+      font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 12px;
       user-select: none;
       -webkit-user-select: none;
@@ -41,16 +41,16 @@ function injectMaskEditorStyles() {
       z-index: 1;
     }
 
-    /* Unified Floating Vertical Dock (always stays above zoomed image) */
+    /* Unified Floating Vertical Dock — OmniDirector Obsidian Emerald-Teal */
     .flm-dock {
       position: fixed;
       z-index: 20;
-      width: 192px;
-      background: rgba(28, 29, 34, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.11);
-      border-radius: 12px;
-      padding: 10px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      width: 196px;
+      background: rgba(8, 18, 18, 0.94);
+      border: 1px solid #1b3b3a;
+      border-radius: 16px;
+      padding: 11px;
+      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.72);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       display: flex;
@@ -61,10 +61,10 @@ function injectMaskEditorStyles() {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 2px 4px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      padding: 0 2px 5px;
+      border-bottom: 1px solid #152e2d;
       cursor: grab;
-      color: #9397a0;
+      color: #8bb2ae;
       font-size: 11px;
       font-weight: 600;
     }
@@ -74,55 +74,55 @@ function injectMaskEditorStyles() {
     .flm-dock-dots {
       display: inline-flex;
       gap: 3px;
-      opacity: 0.55;
+      opacity: 0.7;
     }
     .flm-dock-dots span {
       width: 3px;
       height: 3px;
       border-radius: 50%;
-      background: #c8cbd2;
+      background: #38c9b8;
     }
     .flm-divider {
       height: 1px;
-      background: rgba(255, 255, 255, 0.07);
+      background: #152e2d;
       margin: 0;
     }
     .flm-seg-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      background: var(--comfy-input-bg, #191a1e);
-      border: 1px solid var(--border-color, #363840);
-      border-radius: 8px;
+      background: #061010;
+      border: 1px solid #18302f;
+      border-radius: 10px;
       padding: 2px;
       gap: 2px;
     }
     .flm-seg-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      background: var(--comfy-input-bg, #191a1e);
-      border: 1px solid var(--border-color, #363840);
-      border-radius: 8px;
+      background: #061010;
+      border: 1px solid #18302f;
+      border-radius: 10px;
       padding: 2px;
       gap: 2px;
     }
     .flm-seg-btn {
       border: none;
       background: transparent;
-      color: var(--descrip-text, #9fa3ac);
+      color: #7ca09d;
       font-size: 12px;
       font-weight: 500;
       padding: 5px 4px;
-      border-radius: 6px;
+      border-radius: 8px;
       cursor: pointer;
       white-space: nowrap;
       transition: background 0.14s ease, color 0.14s ease;
     }
     .flm-seg-btn:hover {
-      color: #ffffff;
+      color: #ebf5f4;
     }
     .flm-seg-btn.is-active {
-      background: var(--p-primary-color, #0b8ce9);
-      color: #ffffff;
+      background: #1f8f83;
+      color: #effaf8;
       font-weight: 600;
     }
     .flm-swatch-row {
@@ -151,17 +151,17 @@ function injectMaskEditorStyles() {
     }
     .flm-swatch.is-active {
       border-color: #ffffff;
-      box-shadow: 0 0 0 2px rgba(11, 140, 233, 0.8);
+      box-shadow: 0 0 0 2px rgba(56, 201, 184, 0.85);
       transform: scale(1.08);
     }
     .flm-size-label {
       font-size: 12px;
       font-variant-numeric: tabular-nums;
-      color: #d8dae0;
+      color: #44cfc0;
       font-weight: 600;
     }
     .flm-hint {
-      color: #7d818b;
+      color: #709390;
       font-size: 10.5px;
       text-align: center;
       line-height: 1.3;
@@ -172,17 +172,17 @@ function injectMaskEditorStyles() {
       justify-content: space-between;
       gap: 8px;
       padding: 0 2px;
-      color: #ced1d8;
+      color: #d7eeec;
       font-size: 12px;
       cursor: pointer;
     }
     .flm-switch {
       position: relative;
-      width: 36px;
-      height: 20px;
+      width: 34px;
+      height: 18px;
       border-radius: 999px;
-      background: #363840;
-      border: 1px solid #494c56;
+      background: #132928;
+      border: 1px solid #1f3e3d;
       transition: background 0.15s ease, border-color 0.15s ease;
       flex-shrink: 0;
     }
@@ -191,19 +191,20 @@ function injectMaskEditorStyles() {
       position: absolute;
       top: 2px;
       left: 2px;
-      width: 14px;
-      height: 14px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
-      background: #ffffff;
-      transition: transform 0.15s ease;
+      background: #87aba8;
+      transition: transform 0.15s ease, background 0.15s ease;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
     }
     .flm-switch.is-on {
-      background: var(--p-primary-color, #0b8ce9);
-      border-color: var(--p-primary-color, #0b8ce9);
+      background: #239e90;
+      border-color: #38c9b8;
     }
     .flm-switch.is-on::after {
       transform: translateX(16px);
+      background: #effaf9;
     }
     .flm-opacity-row {
       display: none;
@@ -217,12 +218,12 @@ function injectMaskEditorStyles() {
     .flm-opacity-head {
       display: flex;
       justify-content: space-between;
-      color: #9da1a9;
+      color: #8bb2ae;
       font-size: 11px;
     }
     .flm-range {
       width: 100%;
-      accent-color: var(--p-primary-color, #0b8ce9);
+      accent-color: #38c9b8;
       cursor: pointer;
     }
     .flm-grid-2 {
@@ -231,12 +232,12 @@ function injectMaskEditorStyles() {
       gap: 6px;
     }
     .flm-btn {
-      height: 28px;
+      height: 29px;
       padding: 0 8px;
-      border-radius: 7px;
-      border: 1px solid var(--border-color, #3e4047);
-      background: #232429;
-      color: #d8dae0;
+      border-radius: 10px;
+      border: 1px solid #1a3a39;
+      background: #0e2524;
+      color: #6ad8ca;
       font-size: 12px;
       font-weight: 500;
       cursor: pointer;
@@ -247,9 +248,9 @@ function injectMaskEditorStyles() {
       transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
     }
     .flm-btn:hover:not(:disabled) {
-      background: #2e3037;
-      border-color: #555863;
-      color: #ffffff;
+      background: #143332;
+      border-color: #38c9b8;
+      color: #e8faf8;
     }
     .flm-btn:disabled {
       opacity: 0.35;
@@ -262,15 +263,17 @@ function injectMaskEditorStyles() {
       flex-shrink: 0;
     }
     .flm-btn.is-primary {
-      height: 31px;
+      height: 32px;
       width: 100%;
-      background: var(--p-primary-color, #0b8ce9);
-      border-color: var(--p-primary-color, #0b8ce9);
-      color: #ffffff;
+      background: #1f8f83;
+      border-color: #2aa396;
+      color: #effaf8;
       font-weight: 600;
     }
     .flm-btn.is-primary:hover:not(:disabled) {
-      filter: brightness(1.1);
+      background: #27a699;
+      border-color: #3cc2b4;
+      color: #ffffff;
     }
     .flm-btn.is-primary:disabled {
       opacity: 0.6;

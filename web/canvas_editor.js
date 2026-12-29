@@ -17,6 +17,7 @@ import {
   solvePadMove,
 } from "./canvas_editor_logic.mjs";
 import { FormlessMaskEditor } from "./mask_editor.mjs";
+import { applyFormlessNodeTheme } from "./formless_theme.mjs";
 
 const TARGET_NODE = "H3ExactCanvas";
 const MAX_PREVIEW_DIM = 1280;
@@ -71,14 +72,14 @@ function injectStyles() {
       height: 100%;
       display: flex;
       flex-direction: column;
-      color: var(--input-text, #dddddd);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #ebf5f4;
+      font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 12px;
       line-height: 1.35;
       user-select: none;
       -webkit-user-select: none;
-      padding: 2px 0 4px;
-      background: transparent;
+      padding: 6px 8px 8px;
+      background: #050a0a;
       border: none;
       overflow: hidden;
       contain: layout style paint;
@@ -91,20 +92,20 @@ function injectStyles() {
       gap: 0;
       width: 100%;
       height: 100%;
-      background: var(--comfy-menu-bg, #282828);
-      border: 1px solid var(--border-color, #424242);
-      border-radius: 8px;
+      background: #050a0a;
+      border: 1px solid #173433;
+      border-radius: 14px;
       overflow: hidden;
     }
     .flc-root *, .flc-modal * {
       box-sizing: border-box;
     }
     .flc-card {
-      background: transparent;
+      background: linear-gradient(135deg, #1b5c57 0%, #0e2e2d 56%, #0a1b1b 100%);
       border: none;
-      border-bottom: 1px solid var(--border-color, #3b3b3b);
+      border-bottom: 1px solid rgba(72, 212, 196, 0.22);
       border-radius: 0;
-      padding: 7px 8px;
+      padding: 9px 10px;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -112,7 +113,7 @@ function injectStyles() {
     .flc-file-row {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
     }
     .flc-btn svg {
       width: 14px;
@@ -123,52 +124,162 @@ function injectStyles() {
     .flc-select {
       flex: 1;
       min-width: 0;
-      height: 28px;
-      padding: 0 8px;
-      background: var(--comfy-input-bg, #222222);
-      color: var(--input-text, #dddddd);
-      border: 1px solid var(--border-color, #444444);
-      border-radius: 5px;
+      height: 30px;
+      padding: 0 10px;
+      background: rgba(5, 14, 14, 0.68);
+      color: #edf7f6;
+      border: 1px solid rgba(72, 212, 196, 0.26);
+      border-radius: 10px;
       font-size: 12px;
       outline: none;
       cursor: pointer;
       text-overflow: ellipsis;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .flc-select-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: left;
+      overflow: hidden;
+      font-family: inherit;
+    }
+    .flc-select-label {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .flc-select-caret {
+      flex-shrink: 0;
+      color: #6ad8ca;
+      font-size: 11px;
+      line-height: 1;
+    }
+    .flc-picker-menu {
+      position: fixed;
+      z-index: 100050;
+      min-width: 240px;
+      max-width: min(460px, 90vw);
+      background: #081515;
+      border: 1px solid #1f4745;
+      border-radius: 12px;
+      padding: 7px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: #edf7f6;
+      font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 12px;
+    }
+    .flc-picker-search {
+      width: 100%;
+      height: 28px;
+      padding: 0 9px;
+      background: #050d0d;
+      color: #edf7f6;
+      border: 1px solid #1a3a39;
+      border-radius: 8px;
+      font-size: 12px;
+      outline: none;
+      box-sizing: border-box;
+    }
+    .flc-picker-search:focus {
+      border-color: #38c9b8;
+    }
+    .flc-picker-list {
+      max-height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: #1f4745 #050d0d;
+    }
+    .flc-picker-item {
+      padding: 6px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #d6ecea;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .flc-picker-item:hover {
+      background: #102a29;
+      color: #ffffff;
+    }
+    .flc-picker-item.is-selected {
+      background: rgba(56, 201, 184, 0.2);
+      color: #62e3d4;
+      font-weight: 600;
+    }
+    .flc-picker-item-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
+    }
+    .flc-picker-more {
+      text-align: center;
+      padding: 6px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      color: #62e3d4;
+      background: rgba(56, 201, 184, 0.08);
+      font-size: 11px;
+    }
+    .flc-picker-more:hover {
+      background: rgba(56, 201, 184, 0.18);
+    }
+    .flc-select option {
+      background: #0c1f1e;
+      color: #edf7f6;
     }
     .flc-select:hover, .flc-select:focus {
-      border-color: var(--p-primary-color, #0b8ce9);
+      border-color: #38c9b8;
+      background: #0d2120;
     }
     .flc-btn {
-      height: 28px;
-      padding: 0 10px;
-      background: var(--comfy-input-bg, #262626);
-      color: var(--input-text, #dddddd);
-      border: 1px solid var(--border-color, #464646);
-      border-radius: 5px;
+      height: 30px;
+      padding: 0 11px;
+      background: #0e2524;
+      color: #6ad8ca;
+      border: 1px solid #1a3a39;
+      border-radius: 10px;
       font-size: 12px;
+      font-weight: 500;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 4px;
       white-space: nowrap;
-      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
     .flc-btn:hover {
-      background: #363636;
-      border-color: #5c5c5c;
-      color: #ffffff;
+      background: #143332;
+      border-color: #38c9b8;
+      color: #e8faf8;
     }
     .flc-btn:active {
       transform: translateY(0.5px);
     }
     .flc-btn.is-active {
-      background: var(--p-primary-color, #0b8ce9);
-      border-color: var(--p-primary-color, #0b8ce9);
-      color: #ffffff;
+      background: #1f8f83;
+      border-color: #2aa396;
+      color: #effaf8;
       font-weight: 600;
     }
     .flc-btn-icon {
-      width: 28px;
+      width: 30px;
       padding: 0;
       flex-shrink: 0;
     }
@@ -182,13 +293,13 @@ function injectStyles() {
       width: 100%;
       flex: 1 1 226px;
       min-height: 180px;
-      background: #181818;
+      background: linear-gradient(160deg, #0b1c1c 0%, #050a0a 100%);
       border: none;
       border-radius: 0;
       overflow: hidden;
     }
     .flc-stage-wrap.is-drop-hover {
-      box-shadow: inset 0 0 0 2px var(--p-primary-color, #0b8ce9);
+      box-shadow: inset 0 0 0 2px #38c9b8;
     }
     .flc-canvas {
       display: block;
@@ -200,20 +311,21 @@ function injectStyles() {
       flex-shrink: 0;
       text-align: center;
       font-size: 12px;
-      color: var(--descrip-text, #999999);
-      padding: 5px 8px;
+      color: #7ca09d;
+      padding: 6px 10px;
       letter-spacing: 0.2px;
-      background: #222222;
-      border-top: 1px solid #353535;
-      border-bottom: 1px solid var(--border-color, #3b3b3b);
+      background: #081313;
+      border-top: 1px solid #152e2d;
+      border-bottom: 1px solid #152e2d;
     }
     .flc-dims strong {
-      color: var(--input-text, #eeeeee);
+      color: #ebf5f4;
       font-weight: 600;
     }
     .flc-dims .flc-scaled-tag {
-      color: #60a5fa;
+      color: #44cfc0;
       font-size: 11px;
+      font-weight: 600;
       margin-left: 5px;
     }
     .flc-quick-angles {
@@ -223,22 +335,22 @@ function injectStyles() {
     }
     .flc-mini-btn {
       height: 24px;
-      padding: 0 7px;
-      background: #2f2f2f;
-      color: var(--input-text, #d8d8d8);
-      border: 1px solid var(--border-color, #484848);
-      border-radius: 4px;
+      padding: 0 8px;
+      background: #0e2423;
+      color: #93b7b4;
+      border: 1px solid #18302f;
+      border-radius: 999px;
       font-size: 11px;
       cursor: pointer;
     }
     .flc-mini-btn:hover {
-      background: #3c3c3c;
-      border-color: #666666;
+      background: #143332;
+      border-color: #38c9b8;
       color: #ffffff;
     }
     .flc-panel {
       flex-shrink: 0;
-      background: transparent;
+      background: #050a0a;
       border: none;
       border-radius: 0;
       overflow: hidden;
@@ -248,23 +360,24 @@ function injectStyles() {
       align-items: center;
       justify-content: flex-start;
       gap: 8px;
-      padding: 6px 9px;
+      padding: 7px 11px;
       cursor: pointer;
-      background: rgba(255, 255, 255, 0.025);
+      background: #0a1919;
+      transition: background 0.14s ease;
     }
     .flc-panel-header:hover {
-      background: rgba(255, 255, 255, 0.055);
+      background: #0e2423;
     }
     .flc-panel-title {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       font-weight: 600;
-      color: var(--input-text, #e2e2e2);
+      color: #e4f2f1;
       white-space: nowrap;
     }
     .flc-caret {
-      color: var(--descrip-text, #aaaaaa);
+      color: #38c9b8;
       font-size: 10px;
       transition: transform 0.15s ease;
     }
@@ -272,11 +385,12 @@ function injectStyles() {
       transform: rotate(-90deg);
     }
     .flc-panel-body {
-      padding: 8px 9px 9px;
+      padding: 9px 11px 10px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      gap: 8px;
+      border-top: 1px solid #132827;
+      background: #050a0a;
     }
     .flc-panel.is-collapsed .flc-panel-body {
       display: none;
@@ -291,43 +405,44 @@ function injectStyles() {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      color: var(--input-text, #cccccc);
+      color: #d7eeec;
       font-size: 12px;
+      font-weight: 500;
       white-space: nowrap;
     }
     .flc-sub-label {
-      color: var(--descrip-text, #8f8f8f);
+      color: #7ca09d;
       font-size: 11px;
     }
     .flc-seg {
       display: inline-flex;
-      background: var(--comfy-input-bg, #222222);
-      border: 1px solid var(--border-color, #424242);
-      border-radius: 5px;
+      background: #081212;
+      border: 1px solid #18302f;
+      border-radius: 999px;
       padding: 2px;
       gap: 2px;
     }
     .flc-seg-btn {
       border: none;
       background: transparent;
-      color: var(--descrip-text, #9a9a9a);
+      color: #7ca09d;
       font-size: 11px;
-      padding: 3px 9px;
-      border-radius: 4px;
+      padding: 3px 10px;
+      border-radius: 999px;
       cursor: pointer;
       transition: background 0.12s ease, color 0.12s ease;
     }
     .flc-seg-btn:hover {
-      color: #ffffff;
+      color: #ebf5f4;
     }
     .flc-seg-btn.is-active {
-      background: var(--p-primary-color, #0b8ce9);
-      color: #ffffff;
+      background: #1f8f83;
+      color: #effaf8;
       font-weight: 600;
     }
     .flc-seg-btn.is-pad.is-active {
-      background: #22c55e;
-      color: #062110;
+      background: #38c9b8;
+      color: #051615;
       font-weight: 700;
     }
     .flc-ratio-bar {
@@ -337,12 +452,12 @@ function injectStyles() {
       width: 100%;
     }
     .flc-ratio-btn {
-      height: 26px;
+      height: 27px;
       padding: 0 2px;
-      background: var(--comfy-input-bg, #222222);
-      color: var(--input-text, #cccccc);
-      border: 1px solid var(--border-color, #444444);
-      border-radius: 5px;
+      background: #081212;
+      color: #93b7b4;
+      border: 1px solid #18302f;
+      border-radius: 999px;
       font-size: 11px;
       font-weight: 500;
       cursor: pointer;
@@ -352,20 +467,20 @@ function injectStyles() {
       transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
     }
     .flc-ratio-btn:hover {
-      background: #333333;
-      border-color: #606060;
-      color: #ffffff;
+      background: #112a29;
+      border-color: #2b5957;
+      color: #ebf5f4;
     }
     .flc-ratio-btn.is-active {
-      background: rgba(11, 140, 233, 0.24);
-      border-color: var(--p-primary-color, #0b8ce9);
-      color: #ffffff;
+      background: rgba(56, 201, 184, 0.18);
+      border-color: #38c9b8;
+      color: #62e3d4;
       font-weight: 600;
     }
     .flc-ratio-btn.is-locked {
-      background: var(--p-primary-color, #0b8ce9);
-      border-color: var(--p-primary-color, #0b8ce9);
-      color: #ffffff;
+      background: #1f8f83;
+      border-color: #38c9b8;
+      color: #effaf8;
     }
     .flc-ratio-btn svg {
       width: 14px;
@@ -374,28 +489,31 @@ function injectStyles() {
     .flc-num-box {
       display: inline-flex;
       align-items: center;
-      background: var(--comfy-input-bg, #222222);
-      border: 1px solid var(--border-color, #444444);
-      border-radius: 5px;
-      height: 26px;
-      padding: 0 6px;
+      background: #081212;
+      border: 1px solid #18302f;
+      border-radius: 9px;
+      height: 27px;
+      padding: 0 7px;
       gap: 4px;
+      transition: border-color 0.14s ease;
     }
     .flc-num-box:focus-within {
-      border-color: var(--p-primary-color, #0b8ce9);
+      border-color: #38c9b8;
+      background: #0d2120;
     }
     .flc-num-input {
       width: 44px;
       background: transparent;
       border: none;
-      color: var(--input-text, #eeeeee);
+      color: #44cfc0;
       font-size: 12px;
+      font-weight: 600;
       text-align: right;
       outline: none;
       font-variant-numeric: tabular-nums;
     }
     .flc-num-unit {
-      color: var(--descrip-text, #888888);
+      color: #6d8d8a;
       font-size: 10px;
       font-weight: 600;
     }
@@ -403,8 +521,8 @@ function injectStyles() {
       position: relative;
       width: 34px;
       height: 24px;
-      border-radius: 5px;
-      border: 1px solid var(--border-color, #555555);
+      border-radius: 8px;
+      border: 1px solid #224644;
       cursor: pointer;
       overflow: hidden;
       padding: 0;
@@ -421,8 +539,8 @@ function injectStyles() {
       display: none;
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 56px;
       gap: 8px;
-      padding-top: 6px;
-      border-top: 1px dashed var(--border-color, #424242);
+      padding-top: 7px;
+      border-top: 1px dashed #173433;
       align-items: end;
     }
     .flc-scale-details.is-visible {
@@ -431,46 +549,51 @@ function injectStyles() {
     .flc-mini-field {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
       min-width: 0;
     }
     .flc-mini-field label {
-      font-size: 10px;
-      color: var(--descrip-text, #999999);
+      font-size: 10.5px;
+      color: #8bb2ae;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
     .flc-linked-tag {
-      color: #60a5fa;
+      color: #62e3d4;
       font-size: 10px;
       font-weight: 600;
     }
     .flc-mini-input, .flc-mini-select {
       width: 100%;
-      height: 24px;
-      padding: 0 6px;
-      background: var(--comfy-input-bg, #222222);
-      color: var(--input-text, #e0e0e0);
-      border: 1px solid var(--border-color, #444444);
-      border-radius: 4px;
+      height: 26px;
+      padding: 0 7px;
+      background: #081212;
+      color: #edf7f6;
+      border: 1px solid #18302f;
+      border-radius: 8px;
       font-size: 11px;
       outline: none;
     }
+    .flc-mini-select option {
+      background: #0c1f1e;
+      color: #edf7f6;
+    }
     .flc-mini-input:focus, .flc-mini-select:focus {
-      border-color: var(--p-primary-color, #0b8ce9);
+      border-color: #38c9b8;
+      background: #0d2120;
     }
     .flc-mini-input:disabled {
-      opacity: 0.55;
+      opacity: 0.5;
       cursor: not-allowed;
     }
     .flc-actions {
       display: grid;
-      grid-template-columns: 1fr 28px 1fr 1fr;
-      gap: 5px;
-      padding: 7px 8px;
-      border-top: 1px solid var(--border-color, #3b3b3b);
-      background: rgba(0, 0, 0, 0.14);
+      grid-template-columns: 1fr 30px 1fr 1fr;
+      gap: 6px;
+      padding: 8px 10px;
+      border-top: 1px solid #152e2d;
+      background: #081313;
       flex-shrink: 0;
     }
     .flc-center-btns {
@@ -478,21 +601,22 @@ function injectStyles() {
       gap: 4px;
     }
     .flc-sm-icon-btn {
-      width: 26px;
-      height: 26px;
+      width: 27px;
+      height: 27px;
       padding: 0;
-      background: var(--comfy-input-bg, #222222);
-      color: var(--input-text, #cccccc);
-      border: 1px solid var(--border-color, #444444);
-      border-radius: 5px;
+      background: #0e2423;
+      color: #8bb2ae;
+      border: 1px solid #18302f;
+      border-radius: 8px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
     }
     .flc-sm-icon-btn:hover {
-      background: #333333;
-      border-color: #606060;
+      background: #143332;
+      border-color: #38c9b8;
       color: #ffffff;
     }
     .flc-sm-icon-btn svg {
@@ -1189,8 +1313,8 @@ class InteractiveCanvasSurface {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = this.drag ? "medium" : "high";
 
-    // Background
-    ctx.fillStyle = "#181818";
+    // Background — OmniDirector Obsidian-Teal stage
+    ctx.fillStyle = "#060d0d";
     ctx.fillRect(0, 0, w, h);
 
     const img = this.ctrl.displayImage || this.ctrl.loadedImage;
@@ -1199,8 +1323,8 @@ class InteractiveCanvasSurface {
     const mode = this.ctrl.activeTab;
 
     if (!img) {
-      ctx.fillStyle = "#888888";
-      ctx.font = "12px sans-serif";
+      ctx.fillStyle = "#709390";
+      ctx.font = '12px "Inter", "Microsoft YaHei", "PingFang SC", sans-serif';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(this.ctrl.imageLoadError || "选择、上传或拖入图片", w / 2, h / 2);
@@ -1513,6 +1637,7 @@ class FormlessCanvasController {
     this._lastDimsScaled = "";
     this._lastScaleHint = "";
 
+    applyFormlessNodeTheme(node);
     this._buildInlineUI();
     this._setupWidgets();
     this._setupResizeObserver();
@@ -1663,6 +1788,7 @@ class FormlessCanvasController {
     // Suppress duplicate native image preview beneath our DOM widget,
     // while keeping node.imgs intact, syncing DOM widget bounds, & detecting clipspace mask saves.
     this.node.previewMediaType = "image";
+    this.node.setSizeForImage = () => {};
     this.node.onDrawBackground = () => {
       this._syncDomWidgetBounds();
       const curImg = String(this.getParam("image", "") || "");
@@ -1764,6 +1890,7 @@ class FormlessCanvasController {
         this._initLoadTimer = null;
       }
       setTimeout(() => {
+        applyFormlessNodeTheme(this.node);
         this._pruneUnusedOptionalInputs?.();
         this._applyNativeVisibility?.();
         this.syncFromWidgets(true);
@@ -1916,6 +2043,12 @@ class FormlessCanvasController {
       clearTimeout(this._initLoadTimer);
       this._initLoadTimer = null;
     }
+    this._closeFilePicker();
+    if (this.displayImage && typeof this.displayImage.close === "function") {
+      try {
+        this.displayImage.close();
+      } catch {}
+    }
     this._ro?.disconnect();
     this.closeQuickMaskModal();
     for (const s of this.surfaces) s.destroy();
@@ -1951,10 +2084,19 @@ class FormlessCanvasController {
     const fileRow = document.createElement("div");
     fileRow.className = "flc-file-row";
 
-    this.fileSelect = document.createElement("select");
-    this.fileSelect.className = "flc-select";
-    this.fileSelect.addEventListener("change", () => {
-      this.applyPatch({ image: this.fileSelect.value }, true);
+    this.fileSelect = document.createElement("button");
+    this.fileSelect.type = "button";
+    this.fileSelect.className = "flc-select flc-select-btn";
+    this.fileSelectLabel = document.createElement("span");
+    this.fileSelectLabel.className = "flc-select-label";
+    this.fileSelectLabel.textContent = "(无图片)";
+    const fileCaret = document.createElement("span");
+    fileCaret.className = "flc-select-caret";
+    fileCaret.textContent = "▾";
+    this.fileSelect.append(this.fileSelectLabel, fileCaret);
+    this.fileSelect.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this._toggleFilePicker();
     });
 
     this.fileInput = document.createElement("input");
@@ -2503,24 +2645,134 @@ class FormlessCanvasController {
     this.maskModal = null;
   }
 
-  _syncFileOptions() {
+  _closeFilePicker() {
+    if (!this._pickerMenu) return;
+    this._pickerMenu.remove();
+    this._pickerMenu = null;
+    if (this._pickerOutsideHandler) {
+      window.removeEventListener("pointerdown", this._pickerOutsideHandler, true);
+      window.removeEventListener("keydown", this._pickerKeyHandler, true);
+      this._pickerOutsideHandler = null;
+      this._pickerKeyHandler = null;
+    }
+  }
+
+  _toggleFilePicker() {
+    if (this._pickerMenu) {
+      this._closeFilePicker();
+      return;
+    }
     const imgWidget = this.getWidget("image");
     const values = Array.isArray(imgWidget?.options?.values) ? imgWidget.options.values : [];
     const current = String(imgWidget?.value || "");
+    const allItems = values.includes(current) || !current ? values : [current, ...values];
 
-    const items = values.includes(current) || !current ? values : [current, ...values];
-    const sig = items.join("\n");
-    if (this.fileSelect.dataset.sig !== sig) {
-      this.fileSelect.dataset.sig = sig;
-      this.fileSelect.innerHTML = "";
-      for (const name of items) {
-        const opt = document.createElement("option");
-        opt.value = name;
-        opt.textContent = name || "(无图片)";
-        this.fileSelect.appendChild(opt);
-      }
+    const menu = document.createElement("div");
+    menu.className = "flc-picker-menu";
+    for (const evt of ["pointerdown", "mousedown", "click", "wheel"]) {
+      menu.addEventListener(evt, (e) => e.stopPropagation());
     }
-    this.fileSelect.value = current;
+
+    const search = document.createElement("input");
+    search.type = "text";
+    search.className = "flc-picker-search";
+    search.placeholder = `搜索图片（共 ${allItems.length} 张）...`;
+
+    const listEl = document.createElement("div");
+    listEl.className = "flc-picker-list";
+    menu.append(search, listEl);
+
+    const PAGE_SIZE = 120;
+    let shownLimit = PAGE_SIZE;
+
+    const renderList = () => {
+      const q = search.value.trim().toLowerCase();
+      const matched = q ? allItems.filter((n) => String(n).toLowerCase().includes(q)) : allItems;
+      const slice = matched.slice(0, shownLimit);
+      const frag = document.createDocumentFragment();
+      if (!slice.length) {
+        const empty = document.createElement("div");
+        empty.className = "flc-picker-item";
+        empty.style.opacity = "0.6";
+        empty.style.cursor = "default";
+        empty.textContent = "无匹配图片";
+        frag.appendChild(empty);
+      } else {
+        for (const name of slice) {
+          const row = document.createElement("div");
+          row.className = name === current ? "flc-picker-item is-selected" : "flc-picker-item";
+          row.title = name || "(无图片)";
+          const span = document.createElement("span");
+          span.className = "flc-picker-item-name";
+          span.textContent = name || "(无图片)";
+          row.appendChild(span);
+          if (name === current) {
+            const chk = document.createElement("span");
+            chk.textContent = "✓";
+            row.appendChild(chk);
+          }
+          row.addEventListener("click", () => {
+            this._closeFilePicker();
+            if (name !== current) {
+              this.applyPatch({ image: name }, true);
+            }
+          });
+          frag.appendChild(row);
+        }
+        if (matched.length > slice.length) {
+          const more = document.createElement("div");
+          more.className = "flc-picker-more";
+          more.textContent = `显示更多（剩余 ${matched.length - slice.length} 张，可直接输入关键词搜索）`;
+          more.addEventListener("click", () => {
+            shownLimit += PAGE_SIZE;
+            renderList();
+          });
+          frag.appendChild(more);
+        }
+      }
+      listEl.replaceChildren(frag);
+    };
+
+    search.addEventListener("input", () => {
+      shownLimit = PAGE_SIZE;
+      renderList();
+    });
+    renderList();
+
+    document.body.appendChild(menu);
+    const rect = this.fileSelect.getBoundingClientRect();
+    const mw = Math.max(rect.width, 260);
+    menu.style.width = `${Math.min(mw, 460)}px`;
+    const menuH = Math.min(350, menu.offsetHeight || 330);
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const top = spaceBelow >= menuH || spaceBelow >= rect.top ? rect.bottom + 4 : Math.max(8, rect.top - menuH - 4);
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - Math.min(mw, 460) - 8));
+    menu.style.top = `${top}px`;
+    menu.style.left = `${left}px`;
+    this._pickerMenu = menu;
+
+    this._pickerOutsideHandler = (ev) => {
+      if (!menu.contains(ev.target) && !this.fileSelect.contains(ev.target)) {
+        this._closeFilePicker();
+      }
+    };
+    this._pickerKeyHandler = (ev) => {
+      if (ev.key === "Escape") this._closeFilePicker();
+    };
+    window.addEventListener("pointerdown", this._pickerOutsideHandler, true);
+    window.addEventListener("keydown", this._pickerKeyHandler, true);
+    setTimeout(() => search.focus(), 0);
+  }
+
+  _syncFileOptions() {
+    // O(1) label sync: never rebuilds thousands of <option> DOM nodes inside a native <select>
+    const imgWidget = this.getWidget("image");
+    const current = String(imgWidget?.value || "");
+    const label = current || "(无图片)";
+    if (this.fileSelectLabel && this.fileSelectLabel.textContent !== label) {
+      this.fileSelectLabel.textContent = label;
+      this.fileSelect.title = label;
+    }
   }
 
   _createPreviewCanvas(srcImg) {
@@ -2536,16 +2788,64 @@ class FormlessCanvasController {
     cvs.height = ph;
     const ctx = cvs.getContext("2d");
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
+    ctx.imageSmoothingQuality = "medium";
     ctx.drawImage(srcImg, 0, 0, pw, ph);
     return cvs;
+  }
+
+  async _buildFastPreview(srcImg) {
+    const w = srcImg.naturalWidth || srcImg.width || 512;
+    const h = srcImg.naturalHeight || srcImg.height || 512;
+    const maxDim = Math.max(w, h);
+    if (maxDim <= MAX_PREVIEW_DIM) return srcImg;
+    const scale = MAX_PREVIEW_DIM / maxDim;
+    const pw = Math.max(1, Math.round(w * scale));
+    const ph = Math.max(1, Math.round(h * scale));
+    if (typeof createImageBitmap === "function") {
+      try {
+        return await createImageBitmap(srcImg, {
+          resizeWidth: pw,
+          resizeHeight: ph,
+          resizeQuality: "high",
+        });
+      } catch {
+        // Fallback to canvas resize below
+      }
+    }
+    return this._createPreviewCanvas(srcImg);
+  }
+
+  _probeHasAlphaMask(previewSource, filename) {
+    // JPEG / BMP cannot carry an alpha channel: skip probe & skip /view?channel=rgb completely!
+    if (/\.(jpe?g|bmp)$/i.test(String(filename || ""))) return false;
+    try {
+      const sw = previewSource.width || previewSource.naturalWidth || 160;
+      const sh = previewSource.height || previewSource.naturalHeight || 160;
+      const probeMax = 160;
+      const sc = Math.min(1, probeMax / Math.max(sw, sh));
+      const pw = Math.max(1, Math.round(sw * sc));
+      const ph = Math.max(1, Math.round(sh * sc));
+      const tmp = document.createElement("canvas");
+      tmp.width = pw;
+      tmp.height = ph;
+      const tctx = tmp.getContext("2d", { willReadFrequently: true });
+      tctx.drawImage(previewSource, 0, 0, pw, ph);
+      const data = tctx.getImageData(0, 0, pw, ph).data;
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] < 254) return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
   }
 
   _composeDisplayImage(previewCanvas, rgbaImg, rgbImg) {
     const w = rgbaImg.naturalWidth || 512;
     const h = rgbaImg.naturalHeight || 512;
     const maxDim = Math.max(w, h);
-    const scale = maxDim > MAX_PREVIEW_DIM ? MAX_PREVIEW_DIM / maxDim : 1;
+    const maskMax = 960;
+    const scale = maxDim > maskMax ? maskMax / maxDim : 1;
     const pw = Math.max(1, Math.round(w * scale));
     const ph = Math.max(1, Math.round(h * scale));
 
@@ -2556,15 +2856,6 @@ class FormlessCanvasController {
       const tctx = tmp.getContext("2d", { willReadFrequently: true });
       tctx.drawImage(previewCanvas || rgbaImg, 0, 0, pw, ph);
       const alphaData = tctx.getImageData(0, 0, pw, ph).data;
-      let hasMask = false;
-      for (let i = 3; i < alphaData.length; i += 4) {
-        if (alphaData[i] < 254) {
-          hasMask = true;
-          break;
-        }
-      }
-      // Keep GPU-backed previewCanvas when there is no painted mask
-      if (!hasMask) return previewCanvas || rgbaImg;
 
       // Render crisp GPU-backed preview RGB photo with a translucent green tint over painted mask regions
       const out = document.createElement("canvas");
@@ -2572,7 +2863,7 @@ class FormlessCanvasController {
       out.height = ph;
       const octx = out.getContext("2d");
       octx.imageSmoothingEnabled = true;
-      octx.imageSmoothingQuality = "high";
+      octx.imageSmoothingQuality = "medium";
       octx.drawImage(rgbImg || rgbaImg, 0, 0, pw, ph);
 
       const maskCvs = document.createElement("canvas");
@@ -2583,16 +2874,28 @@ class FormlessCanvasController {
       const md = mImg.data;
       for (let i = 0; i < alphaData.length; i += 4) {
         const m = 255 - alphaData[i + 3];
-        md[i] = 34;
-        md[i + 1] = 197;
-        md[i + 2] = 94;
-        md[i + 3] = Math.round(m * 0.45);
+        if (m > 0) {
+          md[i] = 34;
+          md[i + 1] = 197;
+          md[i + 2] = 94;
+          md[i + 3] = Math.round(m * 0.45);
+        }
       }
       mctx.putImageData(mImg, 0, 0);
       octx.drawImage(maskCvs, 0, 0);
       return out;
     } catch {
       return previewCanvas || this._createPreviewCanvas(rgbaImg);
+    }
+  }
+
+  _setDisplayImage(nextImg) {
+    const prev = this.displayImage;
+    this.displayImage = nextImg;
+    if (prev && prev !== nextImg && typeof prev.close === "function") {
+      try {
+        prev.close();
+      } catch {}
     }
   }
 
@@ -2606,7 +2909,7 @@ class FormlessCanvasController {
     if (!ref || !ref.filename) {
       this.loadedImage = null;
       this.loadedRgbImage = null;
-      this.displayImage = null;
+      this._setDisplayImage(null);
       this.renderAll();
       return;
     }
@@ -2621,13 +2924,22 @@ class FormlessCanvasController {
 
     const img = new Image();
     img.crossOrigin = "anonymous";
+    img.decoding = "async";
     img.dataset.fileUrl = url;
-    img.onload = () => {
+    img.onload = async () => {
       if (this.loadedImageKey !== val) return;
-      const preview = this._createPreviewCanvas(img);
+      const preview = await this._buildFastPreview(img);
+      if (this.loadedImageKey !== val) {
+        if (preview && preview !== img && typeof preview.close === "function") {
+          try {
+            preview.close();
+          } catch {}
+        }
+        return;
+      }
       this.loadedImage = img;
       this.loadedRgbImage = null;
-      this.displayImage = preview;
+      this._setDisplayImage(preview);
       this.srcW = img.naturalWidth || 512;
       this.srcH = img.naturalHeight || 512;
       // Keep node.imgs populated for right-click Copy/Save Image
@@ -2636,16 +2948,24 @@ class FormlessCanvasController {
       this.node.imageIndex = 0;
       this.refreshUI();
 
-      // Load lossless RGB companion so painted transparent masks display cleanly over crisp photo
+      // Only fetch /view?channel=rgb & compose green mask overlay when the image ACTUALLY has transparent pixels!
+      if (!this._probeHasAlphaMask(preview, ref.filename)) {
+        return;
+      }
+
       const rgbParams = new URLSearchParams(params);
       rgbParams.set("channel", "rgb");
       const rgbImg = new Image();
       rgbImg.crossOrigin = "anonymous";
+      rgbImg.decoding = "async";
       rgbImg.onload = () => {
         if (this.loadedImageKey !== val) return;
         this.loadedRgbImage = rgbImg;
-        this.displayImage = this._composeDisplayImage(preview, img, rgbImg);
-        this.renderAll();
+        requestAnimationFrame(() => {
+          if (this.loadedImageKey !== val) return;
+          this._setDisplayImage(this._composeDisplayImage(preview, img, rgbImg));
+          this.renderAll();
+        });
       };
       rgbImg.src = api.apiURL(`/view?${rgbParams.toString()}`);
     };
@@ -2653,7 +2973,7 @@ class FormlessCanvasController {
       if (this.loadedImageKey !== val) return;
       this.loadedImage = null;
       this.loadedRgbImage = null;
-      this.displayImage = null;
+      this._setDisplayImage(null);
       this.srcW = 512;
       this.srcH = 512;
       this.imageLoadError = `无法加载图片：${ref.filename}`;

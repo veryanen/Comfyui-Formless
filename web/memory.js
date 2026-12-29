@@ -201,8 +201,8 @@ app.registerExtension({
         const latestStats = { vram: null, ram: null };
         let latestMonitor = { vram: null, ram: null, at: -Infinity };
 
-        const DEFAULT_VRAM_TOOLTIP = "Formless · 释放显存（卸载模型 + 深度清空 VRAM）";
-        const DEFAULT_RAM_TOOLTIP = "Formless · 释放内存（清空节点缓存 + 强制回收系统 RAM）";
+        const DEFAULT_VRAM_TOOLTIP = "Formless Studio · 释放显存（卸载模型 + 深度清空 VRAM）";
+        const DEFAULT_RAM_TOOLTIP = "Formless Studio · 释放内存（清空节点缓存 + 强制回收系统 RAM）";
 
         function createButton(svg, tooltip, mode, extraClass = "") {
             const btn = document.createElement("button");
@@ -236,7 +236,7 @@ app.registerExtension({
             vramBtn.style.setProperty("--formless-memory-fg", fg);
             const poolScope = vram.device_count > 1 ? "（各卡合计）" : "";
             const tip = Number.isFinite(ratio)
-                ? `Formless · 释放显存（${vram.device_label || ""}显存占用 ${Math.round(ratio * 100)}%：${formatSize(vram.used_mb)} / ${formatSize(vram.total_mb)}；ComfyUI PyTorch 显存池${poolScope} ${formatSize(vram.reserved_mb)}）`
+                ? `Formless Studio · 释放显存（${vram.device_label || ""}显存占用 ${Math.round(ratio * 100)}%：${formatSize(vram.used_mb)} / ${formatSize(vram.total_mb)}；ComfyUI PyTorch 显存池${poolScope} ${formatSize(vram.reserved_mb)}）`
                 : `${DEFAULT_VRAM_TOOLTIP}（暂时无法读取总显存占用）`;
             vramBtn.title = tip;
             vramBtn.setAttribute("aria-label", tip);
@@ -249,7 +249,7 @@ app.registerExtension({
             ramBtn.style.setProperty("--formless-memory-bg", bg);
             ramBtn.style.setProperty("--formless-memory-fg", fg);
             const tip = Number.isFinite(ratio)
-                ? `Formless · 释放内存（系统内存占用 ${Math.round(ratio * 100)}%：${formatSize(ram.used_mb)} / ${formatSize(ram.total_mb)}；ComfyUI 进程内存 ${formatSize(ram.process_mb)}）`
+                ? `Formless Studio · 释放内存（系统内存占用 ${Math.round(ratio * 100)}%：${formatSize(ram.used_mb)} / ${formatSize(ram.total_mb)}；ComfyUI 进程内存 ${formatSize(ram.process_mb)}）`
                 : `${DEFAULT_RAM_TOOLTIP}（暂时无法读取系统内存占用）`;
             ramBtn.title = tip;
             ramBtn.setAttribute("aria-label", tip);
@@ -349,7 +349,15 @@ app.registerExtension({
             container?.prepend(wrapper);
         }
         mountButtons();
-        const toolbarObserver = new MutationObserver(mountButtons);
+        let mountRaf = 0;
+        const scheduleMount = () => {
+            if (mountRaf) return;
+            mountRaf = requestAnimationFrame(() => {
+                mountRaf = 0;
+                mountButtons();
+            });
+        };
+        const toolbarObserver = new MutationObserver(scheduleMount);
         toolbarObserver.observe(document.body, { childList: true, subtree: true });
 
         // 初始状态立即同步一次显存与内存颜色

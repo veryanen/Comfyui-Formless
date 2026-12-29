@@ -365,5 +365,181 @@
         "name": "视频帧时序缓存"
       }
     }
+  },
+  "H3ExactNote": {
+    "display_name": "工作流标注",
+    "inputs": {
+      "title": {
+        "name": "标注标题"
+      },
+      "content": {
+        "name": "标注正文"
+      },
+      "font_size": {
+        "name": "字号"
+      },
+      "accent": {
+        "name": "主题色"
+      }
+    }
+  },
+  "H3ExactLoraLoader": {
+    "display_name": "多 LoRA 加载器",
+    "inputs": {
+      "model": {
+        "name": "模型"
+      },
+      "clip": {
+        "name": "CLIP（可选）"
+      },
+      "lora_stack_json": {
+        "name": "LoRA 列表"
+      }
+    }
+  },
+  "H3ExactVideoToMP3": {
+    "display_name": "视频转 MP3",
+    "inputs": {
+      "video_path": {
+        "name": "视频文件"
+      },
+      "bitrate": {
+        "name": "MP3 码率"
+      },
+      "start_sec": {
+        "name": "起始秒数"
+      },
+      "end_sec": {
+        "name": "结束秒数"
+      },
+      "filename_prefix": {
+        "name": "文件名前缀"
+      },
+      "save_path": {
+        "name": "保存路径"
+      }
+    }
+  },
+  "H3ExactVideoTrim": {
+    "display_name": "视频裁剪",
+    "inputs": {
+      "video_path": {
+        "name": "视频文件"
+      },
+      "start_sec": {
+        "name": "起始秒数"
+      },
+      "end_sec": {
+        "name": "结束秒数"
+      },
+      "trim_mode": {
+        "name": "裁剪导出模式"
+      },
+      "keep_audio": {
+        "name": "保留原声"
+      },
+      "filename_prefix": {
+        "name": "文件名前缀"
+      },
+      "save_path": {
+        "name": "保存路径"
+      },
+      "video_path_in": {
+        "name": "输入视频路径（可选）"
+      }
+    }
+  },
+  "H3ExactVideoCompare": {
+    "display_name": "视频对比",
+    "inputs": {
+      "video_a": {
+        "name": "视频 A"
+      },
+      "video_b": {
+        "name": "视频 B"
+      },
+      "upload_a": {
+        "name": "自定义上传 A"
+      },
+      "upload_b": {
+        "name": "自定义上传 B"
+      },
+      "fps": {
+        "name": "帧率"
+      }
+    }
+  },
+  "H3ExactBatchLoadImage": {
+    "display_name": "批量加载图像",
+    "inputs": {
+      "folder_path": {
+        "name": "图片文件夹"
+      },
+      "run_mode": {
+        "name": "运行模式"
+      },
+      "current_index": {
+        "name": "当前序号"
+      },
+      "start_index": {
+        "name": "起始序号"
+      },
+      "max_count": {
+        "name": "数量上限"
+      },
+      "sort_mode": {
+        "name": "排序方式"
+      },
+      "include_subfolders": {
+        "name": "包含子文件夹"
+      }
+    }
+  },
+  "H3ExactBatchSaveImage": {
+    "display_name": "批量保存图像",
+    "inputs": {
+      "images": {
+        "name": "图像"
+      },
+      "save_path": {
+        "name": "保存目录"
+      },
+      "name_mode": {
+        "name": "命名方式"
+      },
+      "filename_prefix": {
+        "name": "前缀 / 后缀"
+      },
+      "format": {
+        "name": "画质与体积策略"
+      },
+      "conflict_mode": {
+        "name": "同名文件处理"
+      },
+      "save_metadata": {
+        "name": "写入工作流信息"
+      },
+      "filename": {
+        "name": "文件名（可选）"
+      },
+      "index": {
+        "name": "当前序号（可选）"
+      }
+    }
+  },
+  "H3ModelLoraHub": {
+    "display_name": "① H3 模型与 LoRA 管理器"
+  },
+  "H3OmniMediaSpecStudio": {
+    "display_name": "② H3 全能媒体与参数工作台"
+  },
+  "H3SixPartDirectorPrompter": {
+    "display_name": "③ H3 六段式导演提示词"
+  },
+  "H3LivePreviewInfiniteSampler": {
+    "display_name": "④ H3 实时预览与无限续接采样"
+  },
+  "H3StoryboardExportHub": {
+    "display_name": "⑤ H3 故事板与无缝导出台"
   }
 }
