@@ -253,13 +253,23 @@ class H3LivePreviewInfiniteSampler:
             )
             if isinstance(out, (tuple, list)) and len(out) >= 2:
                 positive, av_latent = out[0], out[1]
+            del ref_videos, ref_video_audios, ref_images, ref_audios
         elif ref2v_cls is not None and clip is not None:
             ref_images = {f"ref_image_{i}": im["tensor"] for i, im in enumerate(images[:9], start=1)}
             ref_videos = {}
             ref_video_audios = {}
             for i, vid in enumerate(videos[:3], start=1):
-                if vid.get("frames") is not None:
-                    ref_videos[f"ref_video_{i}"] = vid["frames"]
+                v_frames = vid.get("frames")
+                if v_frames is None:
+                    vp = vid.get("trimmed_path") or vid.get("source_path") or ""
+                    if vp and os.path.isfile(vp):
+                        from ..core.media_trim import _decode_video_frames
+
+                        f_np = _decode_video_frames(vp)
+                        if f_np is not None:
+                            v_frames = torch.from_numpy(f_np)
+                if v_frames is not None:
+                    ref_videos[f"ref_video_{i}"] = v_frames
                     if vid.get("keep_audio", True) and vid.get("audio") is not None:
                         ref_video_audios[f"ref_video_audio_{i}"] = {
                             "waveform": vid["audio"]["waveform"],
@@ -297,6 +307,7 @@ class H3LivePreviewInfiniteSampler:
             )
             if isinstance(out, (tuple, list)) and len(out) >= 2:
                 positive, av_latent = out[0], out[1]
+            del ref_videos, ref_video_audios, ref_images, ref_audios
 
         if av_latent is None and empty_av_cls is not None:
             out = invoke_comfy_node(empty_av_cls, {"width": width, "height": height, "length": length})
@@ -420,6 +431,7 @@ class H3LivePreviewInfiniteSampler:
         batch_label_prefix: str = "",
         override_driven_audio: Optional[Dict[str, Any]] = None,
         preencoded_base: Optional[Tuple[Any, Dict[str, Any]]] = None,
+        time_offset_sec: float = 0.0,
     ) -> Tuple[Dict[str, Any], torch.Tensor, Optional[torch.Tensor], Dict[str, float], int]:
         import comfy.sample
 
@@ -493,6 +505,8 @@ class H3LivePreviewInfiniteSampler:
                     category=category,
                     gen_elapsed_sec=round(time.time() - seg_t0, 1),
                     engine_label="Tela C++",
+                    prompt_text=prompt_text,
+                    time_offset_sec=time_offset_sec,
                 )
                 try:
                     from server import PromptServer
@@ -658,6 +672,8 @@ class H3LivePreviewInfiniteSampler:
             category=category,
             gen_elapsed_sec=round(time.time() - seg_t0, 1),
             engine_label=native_eng_label,
+            prompt_text=prompt_text,
+            time_offset_sec=time_offset_sec,
         )
 
         # 每完成一段立即实时刷新节点⑤故事板卡片
@@ -713,11 +729,26 @@ class H3LivePreviewInfiniteSampler:
             custom_audio_shift=自定义音频偏移,
         )
 
-        # 计算本次是否触发全自动连拍多段（重拍模式仅重拍单段）
+        # 计算本次是否触发全自动连拍多段（重拍模式仅重拍选中的那 1 段，并精准还原该段的时间窗与帧数！）
         target_total_sec = float(媒体规格总线.get("target_total_seconds", 0.0) or 0.0)
         single_sec = float(媒体规格总线.get("requested_seconds", 5.0))
         plan = compute_auto_segment_plan(single_sec, target_total_sec, overlap_frames=续接重叠帧数)
-        num_segments = 1 if "重拍" in 运行模式 else int(plan["num_segments"])
+        is_retake_mode = "重拍" in 运行模式
+        num_segments = 1 if is_retake_mode else int(plan["num_segments"])
+
+        # 若为「重拍本段」：先查明当前故事板选中的到底是第几段（如 #1 或 #2），以便精准切片参考视频/音轨！
+        retake_pos_0based = 0
+        retake_target_frames = 0
+        retake_saved_offset: Optional[float] = None
+        if is_retake_mode:
+            sel_chain = STORYBOARD.get_lineage(session_id)
+            if sel_chain:
+                retake_pos_0based = len(sel_chain) - 1
+                sel_seg = sel_chain[-1]
+                if int(sel_seg.get("num_frames", 0) or 0) >= 22:
+                    retake_target_frames = int(sel_seg["num_frames"])
+                if float(sel_seg.get("time_offset_sec", 0.0) or 0.0) > 0.0 or retake_pos_0based == 0:
+                    retake_saved_offset = float(sel_seg.get("time_offset_sec", 0.0) or 0.0)
 
         per_seg_briefs = split_user_script_for_segments(提示词总线.get("user_request", ""), num_segments)
         vlm_cfg = 提示词总线.get("vlm_config", {})
@@ -762,38 +793,48 @@ class H3LivePreviewInfiniteSampler:
                 else ""
             )
             for seg_idx in range(num_segments):
-                seg_start_sec = seg_idx * float(plan["net_step_seconds"])
-                seg_frames_i = (
-                    int(plan.get("last_seg_frames", plan["single_seg_frames"]))
-                    if (num_segments > 1 and seg_idx == num_segments - 1)
-                    else int(plan["single_seg_frames"])
-                )
+                eff_idx = retake_pos_0based if is_retake_mode else seg_idx
+                if is_retake_mode and retake_saved_offset is not None:
+                    seg_start_sec = retake_saved_offset
+                else:
+                    seg_start_sec = eff_idx * float(plan["net_step_seconds"])
+
+                if is_retake_mode and retake_target_frames >= 22:
+                    seg_frames_i = retake_target_frames
+                elif num_segments > 1 and seg_idx == num_segments - 1:
+                    seg_frames_i = int(plan.get("last_seg_frames", plan["single_seg_frames"]))
+                elif is_retake_mode and int(plan["num_segments"]) > 1 and eff_idx == int(plan["num_segments"]) - 1:
+                    seg_frames_i = int(plan.get("last_seg_frames", plan["single_seg_frames"]))
+                else:
+                    seg_frames_i = int(plan["single_seg_frames"])
                 seg_sec_i = round(seg_frames_i / float(H3_FPS), 2)
+
+                need_time_slice = (num_segments > 1) or (is_retake_mode and (int(plan["num_segments"]) > 1 or ref_video_dur > seg_sec_i + 0.4))
 
                 seg_audio_override = None
                 seg_audio_exhausted = False
-                if num_segments > 1 and driven_audio_full is not None:
+                if need_time_slice and driven_audio_full is not None:
                     seg_audio_override = _slice_audio_segment(
                         driven_audio_full,
                         start_sec=seg_start_sec,
                         duration_sec=seg_sec_i,
                     )
-                    if seg_idx > 0 and seg_audio_override is None:
+                    if eff_idx > 0 and seg_audio_override is None:
                         # Driving audio ended before this segment -> avoid replaying from 0.0s!
                         seg_audio_exhausted = True
 
-                seg_media = dict(媒体规格总线) if num_segments > 1 else 媒体规格总线
-                if num_segments > 1:
+                seg_media = dict(媒体规格总线) if need_time_slice else 媒体规格总线
+                if need_time_slice:
                     seg_media["aligned_frames"] = seg_frames_i
                     seg_media["aligned_seconds"] = seg_sec_i
                 if seg_audio_exhausted:
                     seg_media = dict(seg_media)
                     seg_media["_audio_exhausted"] = True
 
-                # Chronologically slice `<Video 1>` across segments (and drop it once exhausted on seg_idx > 0 so it never loops back to 0s!)
-                if num_segments > 1 and ref_video_full is not None and base_vid_src_path and os.path.exists(base_vid_src_path):
+                # Chronologically slice `<Video 1>` across segments (and during retake of ANY segment!)
+                if need_time_slice and ref_video_full is not None and base_vid_src_path and os.path.exists(base_vid_src_path):
                     v_end = min(ref_video_dur, seg_start_sec + seg_sec_i)
-                    if seg_idx > 0 and (ref_video_dur <= 0.0 or v_end - seg_start_sec < 1.0):
+                    if eff_idx > 0 and (ref_video_dur <= 0.0 or v_end - seg_start_sec < 1.0):
                         seg_media = dict(seg_media)
                         seg_media["videos"] = list(base_videos[1:])
                     elif ref_video_dur > seg_sec_i + 0.4 and v_end - seg_start_sec >= 1.0:
@@ -805,13 +846,14 @@ class H3LivePreviewInfiniteSampler:
                                 start_sec=seg_start_sec,
                                 end_sec=v_end,
                                 keep_audio=bool(ref_video_full.get("keep_audio", True)),
+                                decode_frames=False,
                             )
                             v_slice["index"] = 1
                             v_slice["source_path"] = base_vid_src_path
                             seg_media = dict(seg_media)
                             seg_media["videos"] = [v_slice] + list(base_videos[1:])
                         except Exception as exc:
-                            logger.warning(f"[H3OmniDirector] 第 {seg_idx + 1} 段参考视频时间切片跳过: {exc}")
+                            logger.warning(f"[H3OmniDirector] 第 {eff_idx + 1} 段参考视频时间切片跳过: {exc}")
 
                 seg_plans.append(
                     {
@@ -821,6 +863,8 @@ class H3LivePreviewInfiniteSampler:
                         "warning": 提示词总线.get("warning", "") if seg_idx == 0 else "",
                         "audio_override": seg_audio_override,
                         "media_spec": seg_media,
+                        "time_offset_sec": seg_start_sec,
+                        "seg_sec_i": seg_sec_i,
                         "preencoded_base": None,
                     }
                 )
@@ -841,9 +885,19 @@ class H3LivePreviewInfiniteSampler:
                         bg_vlm_events[idx].set()
                         continue
                     try:
+                        # 为第 2..N 段构造仅包含本段切片时间窗的 manifest，让视觉模型只看本段 5 秒的真实参考视频画面！
+                        seg_manifest = dict(媒体规格总线.get("manifest", {}))
+                        seg_vids_m = [dict(v) for v in (seg_manifest.get("videos") or [])]
+                        if seg_vids_m:
+                            seg_t0 = float(seg_plans[idx].get("time_offset_sec", 0.0) or 0.0)
+                            seg_dur_i = float(seg_plans[idx].get("seg_sec_i", aligned_sec_f) or aligned_sec_f)
+                            base_v0_start = float(seg_vids_m[0].get("start", 0.0) or 0.0)
+                            seg_vids_m[0]["start"] = round(base_v0_start + seg_t0, 2)
+                            seg_vids_m[0]["end"] = round(base_v0_start + seg_t0 + seg_dur_i, 2)
+                            seg_manifest["videos"] = seg_vids_m
                         vlm_res = generate_six_part_prompt(
                             user_request=per_seg_briefs[idx],
-                            media_summary=媒体规格总线.get("manifest", {}),
+                            media_summary=seg_manifest,
                             category_code=category_code,
                             scene_mode=scene_mode,
                             duration_sec=float(seg_plans[idx]["media_spec"].get("aligned_seconds", aligned_sec_f)),
@@ -954,18 +1008,41 @@ class H3LivePreviewInfiniteSampler:
                                 {
                                     "node_id": 提示词总线.get("prompter_node_id", ""),
                                     "prompt": seg_prompt,
-                                    "backend": f"自动连拍第 {seg_idx + 1}/{num_segments} 段 · {sp_item['backend']}",
+                                    "status_only": True,
+                                    "backend": f"自动连拍第 {seg_idx + 1}/{num_segments} 段进行中 · {sp_item['backend']}",
                                     "warning": sp_item["warning"],
                                 },
                             )
                     except Exception:
                         pass
 
-                batch_prefix = f"连拍 {seg_idx + 1}/{num_segments} 段 · " if num_segments > 1 else ""
-                if not is_first_in_batch:
+                if is_retake_mode:
+                    batch_prefix = f"重拍第 #{retake_pos_0based + 1} 段 · "
+                elif num_segments > 1:
+                    batch_prefix = f"连拍 {seg_idx + 1}/{num_segments} 段 · "
+                else:
+                    batch_prefix = ""
+
+                if is_retake_mode:
+                    t0_s = float(sp_item.get("time_offset_sec", 0.0) or 0.0)
+                    t1_s = t0_s + float(sp_item.get("seg_sec_i", aligned_sec_f) or aligned_sec_f)
+                    self._push_stage_hud(
+                        unique_id,
+                        f"🎬 {batch_prefix}已锁定 {t0_s:.1f}s→{t1_s:.1f}s 正在编码与准备采样...",
+                        seg_run_mode,
+                        progress=0.05,
+                    )
+                elif not is_first_in_batch:
                     self._push_stage_hud(
                         unique_id,
                         f"🔗 {batch_prefix}锚定 39 帧无缝衔接并准备采样...",
+                        seg_run_mode,
+                        progress=0.05,
+                    )
+                else:
+                    self._push_stage_hud(
+                        unique_id,
+                        f"🎬 {batch_prefix}正在编码条件并准备采样...",
                         seg_run_mode,
                         progress=0.05,
                     )
@@ -995,6 +1072,7 @@ class H3LivePreviewInfiniteSampler:
                     batch_label_prefix=batch_prefix,
                     override_driven_audio=sp_item["audio_override"],
                     preencoded_base=sp_item["preencoded_base"],
+                    time_offset_sec=float(sp_item.get("time_offset_sec", 0.0) or 0.0),
                 )
                 # 释放本段已用完的预编码条件缓存与音视频切片，防止多段连拍内存累积
                 sp_item["preencoded_base"] = None

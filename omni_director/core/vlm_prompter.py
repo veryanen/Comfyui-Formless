@@ -892,23 +892,28 @@ def generate_six_part_prompt(
     user_text = _build_user_context_text(user_request, media_summary)
     image_paths = [im.get("path", "") for im in media_summary.get("images", []) if im.get("path")]
 
-    # Extract 3 representative keyframes from <Video 1> so VLM visually sees reference video shots/motion/background
+    # Extract 3 representative keyframes from <Video 1> scoped STRICTLY to this segment's time window
+    # (so a 5s Segment 1 on a 19s video NEVER inspects Shot 3 from 16s and hallucinates a wrong scene!)
     extra_vid_frames: List[Tuple[str, str, str]] = []
     vids = media_summary.get("videos", [])
     if protocol != "offline" and vids:
         v0 = vids[0]
         v0_path = resolve_media_path(v0.get("path", ""))
         if v0_path and os.path.exists(v0_path):
+            v0_start = max(0.0, float(v0.get("start", 0.0) or 0.0))
+            v0_end = float(v0.get("end", 0.0) or 0.0)
+            seg_cap_end = v0_start + max(2.0, float(duration_sec or 5.0))
+            eff_end = min(v0_end, seg_cap_end) if v0_end > v0_start else seg_cap_end
             kfs = extract_video_keyframes_b64(
                 v0_path,
-                start_sec=float(v0.get("start", 0.0)),
-                end_sec=float(v0.get("end", 0.0)),
+                start_sec=v0_start,
+                end_sec=eff_end,
                 num_frames=3,
             )
             pos_names = ("Start", "Middle", "End")
             for idx, (b64, mime) in enumerate(kfs):
                 tag = pos_names[idx] if idx < len(pos_names) else f"Frame {idx+1}"
-                extra_vid_frames.append((f"<Video 1> Keyframe {idx+1}/{len(kfs)} ({tag})", b64, mime))
+                extra_vid_frames.append((f"<Video 1> ({v0_start:.1f}s-{eff_end:.1f}s) Keyframe {idx+1}/{len(kfs)} ({tag})", b64, mime))
 
     used_backend = "offline_fallback"
     raw_output = ""

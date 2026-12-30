@@ -1431,14 +1431,22 @@ function attachModelLoraHub(node) {
     // LoRA 快捷管理区
     const loraBox = document.createElement("div");
     loraBox.className = "h3u-box";
+    const loraHead = document.createElement("div");
+    loraHead.className = "h3u-between";
     const loraTitle = document.createElement("span");
     loraTitle.className = "h3u-label";
+    loraTitle.style.marginBottom = "0";
     loraTitle.textContent = "LoRA 快捷管理栈（随时增删 · 自动按模式校验）";
+    const addLoraInlineBtn = document.createElement("button");
+    addLoraInlineBtn.type = "button";
+    addLoraInlineBtn.className = "h3u-btn h3u-btn-primary h3u-btn-sm";
+    addLoraInlineBtn.textContent = "＋ 添加 LoRA";
+    loraHead.append(loraTitle, addLoraInlineBtn);
     const loraList = document.createElement("div");
     loraList.style.display = "flex";
     loraList.style.flexDirection = "column";
     loraList.style.gap = "10px";
-    loraBox.append(loraTitle, loraList);
+    loraBox.append(loraHead, loraList);
 
     // 高级手动指定模型（默认折叠）
     const adv = document.createElement("details");
@@ -1565,11 +1573,13 @@ function attachModelLoraHub(node) {
         });
     };
 
-    addLoraBtn.onclick = () => {
+    const onAddLora = () => {
         const stack = readStack();
         stack.push({ name: availableLoras[0] || "", enabled: true, strength: 1.0 });
         writeStack(stack);
     };
+    addLoraBtn.onclick = onAddLora;
+    addLoraInlineBtn.onclick = onAddLora;
 
     node._h3SyncUi = () => {
         applyUnifiedNodeTheme(node);
@@ -1807,7 +1817,8 @@ function attachMediaSpecStudio(node) {
         let followingTag = "";
         if (wSyncAudio?.value && follow.dur > 0.5) {
             targetTotal = follow.dur;
-            if (follow.dur <= 15.0 && (follow.dur <= 10.0 || sec >= follow.dur)) {
+            // 仅在参考时长比「单段生成秒数」更短时收短单段，尊重用户设定的单段防爆显存上限
+            if (follow.dur < sec) {
                 sec = Math.max(2.0, follow.dur);
             }
             followingTag = ` · 跟随${follow.label}${follow.dur.toFixed(1)}s`;
@@ -2522,62 +2533,193 @@ function attachMediaSpecStudio(node) {
                 }
             };
 
-            const dur = Math.max(0.5, Number(v.duration || 10));
-            const sIn = document.createElement("input");
-            sIn.type = "range";
-            sIn.className = "h3u-range";
-            sIn.min = "0";
-            sIn.max = String(dur);
-            sIn.step = "0.1";
-            sIn.value = String(v.start ?? 0);
+            let dur = Math.max(0.5, Number(v.duration || 10));
+            const clampTime = (val) => Math.max(0, Math.min(dur, Math.round((Number(val) || 0) * 100) / 100));
+            let curStart = clampTime(v.start ?? 0);
+            let curEnd = clampTime(v.end && v.end > 0 ? v.end : dur);
+            if (curEnd <= curStart + 0.05) curEnd = Math.min(dur, curStart + 0.5);
 
-            const eIn = document.createElement("input");
-            eIn.type = "range";
-            eIn.className = "h3u-range h3u-range-end";
-            eIn.min = "0";
-            eIn.max = String(dur);
-            eIn.step = "0.1";
-            eIn.value = String(v.end ?? dur);
+            // 可视化选区时间轴条（显示精准选中区间与实时播放头）
+            const tlBar = document.createElement("div");
+            tlBar.style.cssText =
+                "position:relative;height:8px;border-radius:999px;background:#071313;border:1px solid #173433;overflow:hidden;cursor:pointer;";
+            const tlSel = document.createElement("div");
+            tlSel.style.cssText =
+                "position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#1f8f83 0%,#38c9b8 100%);border-radius:999px;opacity:0.85;pointer-events:none;";
+            const tlHead = document.createElement("div");
+            tlHead.style.cssText =
+                "position:absolute;top:0;bottom:0;width:2px;background:#ffffff;box-shadow:0 0 6px rgba(255,255,255,0.9);pointer-events:none;";
+            tlBar.append(tlSel, tlHead);
+
+            const mkTrimRow = (labelTxt, isEnd) => {
+                const row = document.createElement("div");
+                row.style.cssText = "display:flex;align-items:center;gap:6px;min-width:0;";
+                const tag = document.createElement("span");
+                tag.className = "h3u-desc";
+                tag.style.cssText = "width:16px;flex-shrink:0;font-weight:600;";
+                tag.textContent = labelTxt;
+                const rng = document.createElement("input");
+                rng.type = "range";
+                rng.className = isEnd ? "h3u-range h3u-range-end" : "h3u-range";
+                rng.style.flex = "1 1 auto";
+                rng.min = "0";
+                rng.max = String(dur);
+                rng.step = "0.04";
+                rng.value = String(isEnd ? curEnd : curStart);
+                const num = document.createElement("input");
+                num.type = "number";
+                num.className = "h3u-input";
+                num.style.cssText = "width:58px;padding:3px 6px;font-size:11px;text-align:center;flex-shrink:0;font-variant-numeric:tabular-nums;";
+                num.min = "0";
+                num.max = String(dur);
+                num.step = "0.05";
+                num.value = (isEnd ? curEnd : curStart).toFixed(2);
+                const markBtn = document.createElement("button");
+                markBtn.type = "button";
+                markBtn.className = "h3u-btn h3u-btn-sm";
+                markBtn.style.cssText = "padding:3px 7px;font-size:10.5px;flex-shrink:0;";
+                markBtn.textContent = "设当前";
+                markBtn.title = isEnd ? "将当前预览画面时间设为终点" : "将当前预览画面时间设为起点";
+                row.append(tag, rng, num, markBtn);
+                return { row, rng, num, markBtn };
+            };
+
+            const sCtrl = mkTrimRow("起", false);
+            const eCtrl = mkTrimRow("止", true);
+            const sIn = sCtrl.rng;
+            const eIn = eCtrl.rng;
 
             const tLbl = document.createElement("span");
             tLbl.className = "h3u-mono";
-            const upd = () => {
-                const st = parseFloat(sIn.value);
-                const en = parseFloat(eIn.value);
-                tLbl.textContent = `${st.toFixed(1)}s → ${en.toFixed(1)}s (${Math.max(0, en - st).toFixed(1)}s)`;
-            };
-            upd();
-            sIn.oninput = () => {
-                if (parseFloat(sIn.value) >= parseFloat(eIn.value)) eIn.value = String(Math.min(dur, parseFloat(sIn.value) + 0.5));
-                vidEl.currentTime = parseFloat(sIn.value);
-                upd();
-            };
-            eIn.oninput = () => {
-                if (parseFloat(eIn.value) <= parseFloat(sIn.value)) sIn.value = String(Math.max(0, parseFloat(eIn.value) - 0.5));
-                vidEl.currentTime = parseFloat(eIn.value);
-                upd();
-            };
-            sIn.onchange = eIn.onchange = () => {
-                m.videos[idx].start = parseFloat(sIn.value);
-                m.videos[idx].end = parseFloat(eIn.value);
-                writeManifest(m);
+            tLbl.style.fontSize = "11px";
+
+            const saveTrimQuietly = () => {
+                // 原地静默写回 manifest，绝不重绘销毁 <video> 元素导致画面弹回 0 秒！
+                const latestM = readManifest();
+                if (latestM.videos[idx]) {
+                    latestM.videos[idx].start = curStart;
+                    latestM.videos[idx].end = curEnd;
+                    latestM.videos[idx].duration = dur;
+                    if (wManifest) wManifest.value = JSON.stringify(latestM);
+                }
+                m.videos[idx].start = curStart;
+                m.videos[idx].end = curEnd;
+                m.videos[idx].duration = dur;
+                updateGrid();
+                refreshCoverSelectors(latestM);
             };
 
-            const sRow = document.createElement("div");
-            sRow.className = "h3u-row";
-            sRow.innerHTML = `<span class="h3u-desc">起</span>`;
-            sRow.appendChild(sIn);
-            const eTag = document.createElement("span");
-            eTag.className = "h3u-desc";
-            eTag.textContent = "止";
-            sRow.append(eTag, eIn);
+            const updateVisuals = () => {
+                const safeDur = Math.max(0.1, dur);
+                const leftPct = Math.max(0, Math.min(100, (curStart / safeDur) * 100));
+                const rightPct = Math.max(leftPct, Math.min(100, (curEnd / safeDur) * 100));
+                tlSel.style.left = `${leftPct}%`;
+                tlSel.style.width = `${Math.max(0.8, rightPct - leftPct)}%`;
+                const headPct = Math.max(0, Math.min(100, ((vidEl.currentTime || 0) / safeDur) * 100));
+                tlHead.style.left = `${headPct}%`;
+                sIn.value = String(curStart);
+                eIn.value = String(curEnd);
+                if (document.activeElement !== sCtrl.num) sCtrl.num.value = curStart.toFixed(2);
+                if (document.activeElement !== eCtrl.num) eCtrl.num.value = curEnd.toFixed(2);
+                tLbl.textContent = `${curStart.toFixed(2)}s → ${curEnd.toFixed(2)}s (${Math.max(0, curEnd - curStart).toFixed(2)}s)`;
+            };
+            updateVisuals();
+
+            const seekVideoExact = (tSec) => {
+                const target = clampTime(tSec);
+                try {
+                    if (typeof vidEl.fastSeek === "function" && Math.abs((vidEl.currentTime || 0) - target) > 8) {
+                        vidEl.currentTime = target;
+                    } else {
+                        vidEl.currentTime = target;
+                    }
+                } catch {}
+                updateVisuals();
+            };
+
+            const setStart = (val, doSeek = true) => {
+                curStart = clampTime(val);
+                if (curStart >= curEnd - 0.1) curEnd = clampTime(Math.min(dur, curStart + 0.2));
+                if (doSeek) seekVideoExact(curStart);
+                else updateVisuals();
+                saveTrimQuietly();
+            };
+            const setEnd = (val, doSeek = true) => {
+                curEnd = clampTime(val);
+                if (curEnd <= curStart + 0.1) curStart = clampTime(Math.max(0, curEnd - 0.2));
+                if (doSeek) seekVideoExact(curEnd);
+                else updateVisuals();
+                saveTrimQuietly();
+            };
+
+            sIn.oninput = () => setStart(parseFloat(sIn.value), true);
+            eIn.oninput = () => setEnd(parseFloat(eIn.value), true);
+            sCtrl.num.onchange = () => setStart(parseFloat(sCtrl.num.value), true);
+            eCtrl.num.onchange = () => setEnd(parseFloat(eCtrl.num.value), true);
+            sCtrl.markBtn.onclick = () => setStart(vidEl.currentTime || 0, false);
+            eCtrl.markBtn.onclick = () => setEnd(vidEl.currentTime || 0, false);
+
+            tlBar.onclick = (ev) => {
+                const rect = tlBar.getBoundingClientRect();
+                const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+                seekVideoExact(ratio * dur);
+            };
+            vidEl.addEventListener("timeupdate", () => {
+                const safeDur = Math.max(0.1, dur);
+                tlHead.style.left = `${Math.max(0, Math.min(100, ((vidEl.currentTime || 0) / safeDur) * 100))}%`;
+            });
+            vidEl.addEventListener("loadedmetadata", () => {
+                if (Number.isFinite(vidEl.duration) && vidEl.duration > 0.2) {
+                    const realDur = Math.round(vidEl.duration * 100) / 100;
+                    const wasAtEnd = Math.abs(curEnd - dur) < 0.25 || curEnd > realDur;
+                    dur = realDur;
+                    sIn.max = String(dur);
+                    eIn.max = String(dur);
+                    sCtrl.num.max = String(dur);
+                    eCtrl.num.max = String(dur);
+                    if (wasAtEnd) curEnd = dur;
+                    curStart = Math.min(curStart, Math.max(0, curEnd - 0.1));
+                    if (curStart > 0.01) {
+                        try {
+                            vidEl.currentTime = curStart;
+                        } catch {}
+                    }
+                    updateVisuals();
+                    saveTrimQuietly();
+                }
+            });
 
             const ctrl = document.createElement("div");
             ctrl.className = "h3u-between";
+            const playGroup = document.createElement("div");
+            playGroup.className = "h3u-row";
+            playGroup.style.gap = "4px";
             const playBtn = document.createElement("button");
             playBtn.type = "button";
             playBtn.className = "h3u-btn h3u-btn-sm";
             playBtn.textContent = "▶ 试播选段";
+            const stepBackBtn = document.createElement("button");
+            stepBackBtn.type = "button";
+            stepBackBtn.className = "h3u-btn h3u-btn-sm";
+            stepBackBtn.style.padding = "3px 6px";
+            stepBackBtn.textContent = "◀";
+            stepBackBtn.title = "后退 0.1 秒（精准找帧）";
+            stepBackBtn.onclick = () => {
+                vidEl.pause();
+                seekVideoExact((vidEl.currentTime || 0) - 0.1);
+            };
+            const stepFwdBtn = document.createElement("button");
+            stepFwdBtn.type = "button";
+            stepFwdBtn.className = "h3u-btn h3u-btn-sm";
+            stepFwdBtn.style.padding = "3px 6px";
+            stepFwdBtn.textContent = "▶";
+            stepFwdBtn.title = "前进 0.1 秒（精准找帧）";
+            stepFwdBtn.onclick = () => {
+                vidEl.pause();
+                seekVideoExact((vidEl.currentTime || 0) + 0.1);
+            };
+            playGroup.append(playBtn, stepBackBtn, stepFwdBtn);
+
             let activeStopFn = null;
             const syncPlayBtn = () => {
                 playBtn.textContent = vidEl.paused ? "▶ 试播选段" : "⏸ 暂停";
@@ -2593,15 +2735,14 @@ function attachMediaSpecStudio(node) {
                     syncPlayBtn();
                     return;
                 }
-                const stVal = parseFloat(sIn.value);
-                const enVal = parseFloat(eIn.value);
-                if (vidEl.currentTime < stVal || vidEl.currentTime >= enVal - 0.05) {
-                    vidEl.currentTime = stVal;
+                if (vidEl.currentTime < curStart || vidEl.currentTime >= curEnd - 0.04) {
+                    vidEl.currentTime = curStart;
                 }
                 if (activeStopFn) vidEl.removeEventListener("timeupdate", activeStopFn);
                 activeStopFn = () => {
-                    if (vidEl.currentTime >= parseFloat(eIn.value)) {
+                    if (vidEl.currentTime >= curEnd) {
                         vidEl.pause();
+                        vidEl.currentTime = curEnd;
                         vidEl.removeEventListener("timeupdate", activeStopFn);
                         activeStopFn = null;
                         syncPlayBtn();
@@ -2625,13 +2766,17 @@ function attachMediaSpecStudio(node) {
             const kSw = document.createElement("span");
             kSw.className = "h3u-switch";
             kIn.onchange = () => {
+                const latestM = readManifest();
+                if (latestM.videos[idx]) {
+                    latestM.videos[idx].keep_audio = kIn.checked;
+                    if (wManifest) wManifest.value = JSON.stringify(latestM);
+                }
                 m.videos[idx].keep_audio = kIn.checked;
-                writeManifest(m);
             };
             keepTgl.append("原声", kIn, kSw);
 
-            ctrl.append(playBtn, tLbl, keepTgl);
-            card.append(head, vidEl, sRow, ctrl);
+            ctrl.append(playGroup, tLbl, keepTgl);
+            card.append(head, vidEl, tlBar, sCtrl.row, eCtrl.row, ctrl);
             vidZone.appendChild(card);
         });
 
@@ -3217,11 +3362,15 @@ function attachDirectorPrompter(node) {
     };
 
     const applyPromptUpdate = (detail) => {
-        if (!detail || !detail.prompt) return;
-        sixArea.value = detail.prompt;
-        if (wSix) wSix.value = detail.prompt;
+        if (!detail) return;
+        if (!detail.status_only && detail.prompt) {
+            sixArea.value = detail.prompt;
+            if (wSix) wSix.value = detail.prompt;
+        }
         status.textContent = detail.warning
             ? `⚠ ${detail.warning}`
+            : detail.status_only
+            ? `🎬 ${detail.backend || "自动连拍进行中"}`
             : `✅ 六段式已自动生成（${detail.backend || "视觉模型"}），已送入节点④采样`;
         if (node._h3AutoFit) node._h3AutoFit();
     };
@@ -3861,7 +4010,18 @@ function attachStoryboardHub(node) {
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ session_id: currentSession, action: "select", segment_id: seg.id }),
                 });
-                renderOverview(await res.json());
+                const ov = await res.json();
+                renderOverview(ov);
+                // 选中某段卡片时，自动把该段原本的六段式提示词回填到节点③，防止重拍 #1 时误用到 #2 的提示词！
+                if (seg.prompt_text) {
+                    prompterHandlers.forEach((h) =>
+                        h({
+                            prompt: seg.prompt_text,
+                            backend: `已载入第 #${idx + 1} 段原提示词（可直接微调后点「重拍本段」）`,
+                            warning: "",
+                        })
+                    );
+                }
             };
             strip.appendChild(card);
         });

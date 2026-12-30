@@ -218,6 +218,8 @@ class StoryboardManager:
                         "category": v.get("category", ""),
                         "gen_elapsed_sec": v.get("gen_elapsed_sec", 0.0),
                         "engine_label": v.get("engine_label", ""),
+                        "prompt_text": v.get("prompt_text", ""),
+                        "time_offset_sec": v.get("time_offset_sec", 0.0),
                         "prompt_sections": v.get("prompt_sections", {}),
                         "drift_metrics": v.get("drift_metrics", {}),
                         "thumbnail": v.get("thumbnail", ""),
@@ -267,6 +269,8 @@ class StoryboardManager:
                         "category": str(rec.get("category", "")),
                         "gen_elapsed_sec": float(rec.get("gen_elapsed_sec", 0.0) or 0.0),
                         "engine_label": str(rec.get("engine_label", "")),
+                        "prompt_text": str(rec.get("prompt_text", "")),
+                        "time_offset_sec": float(rec.get("time_offset_sec", 0.0) or 0.0),
                         "prompt_sections": dict(rec.get("prompt_sections") or {}),
                         "drift_metrics": dict(rec.get("drift_metrics") or {}),
                         "thumbnail": rec.get("thumbnail") or _encode_thumb_from_mp4(cpath),
@@ -385,6 +389,8 @@ class StoryboardManager:
         category: str = "",
         gen_elapsed_sec: float = 0.0,
         engine_label: str = "",
+        prompt_text: str = "",
+        time_offset_sec: float = 0.0,
     ) -> Dict[str, Any]:
         with self._lock:
             sess = self._ensure_session(session_id)
@@ -429,6 +435,8 @@ class StoryboardManager:
                 "category": category,
                 "gen_elapsed_sec": round(max(0.0, float(gen_elapsed_sec or 0.0)), 1),
                 "engine_label": str(engine_label or ""),
+                "prompt_text": str(prompt_text or ""),
+                "time_offset_sec": round(max(0.0, float(time_offset_sec or 0.0)), 3),
                 "prompt_sections": dict(prompt_sections),
                 "drift_metrics": dict(drift_metrics),
                 "thumbnail": _encode_thumb(frames),
@@ -501,6 +509,8 @@ class StoryboardManager:
             "category": seg["category"],
             "gen_elapsed_sec": seg.get("gen_elapsed_sec", 0.0),
             "engine_label": seg.get("engine_label", ""),
+            "prompt_text": seg.get("prompt_text", ""),
+            "time_offset_sec": seg.get("time_offset_sec", 0.0),
             "drift_metrics": seg["drift_metrics"],
             "thumbnail": seg["thumbnail"],
             "clip_path": seg["clip_path"],
@@ -546,6 +556,9 @@ class StoryboardManager:
                 "av_latent": seg["_av_latent_cpu"],
                 "root_stats": sess["root_stats"],
                 "prompt_sections": dict(seg["prompt_sections"]),
+                "prompt_text": seg.get("prompt_text", ""),
+                "time_offset_sec": float(seg.get("time_offset_sec", 0.0) or 0.0),
+                "num_frames": int(seg.get("num_frames", 0) or 0),
                 "overlap_pixel_frames": seg["overlap_pixel_frames"],
             }
 

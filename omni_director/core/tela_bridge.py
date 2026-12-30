@@ -494,6 +494,9 @@ def _run_tela_cli_segment(
             cmd += ["--step-cache", "tea"]
 
         # Detect video-driven creation modes (人物替换 / 物品替换 / 动作迁移)
+        # NOTE: In MiniMax H3 Ref2VA, `<Video 1>` MUST be passed via `--ref <video_path>` (bound to `guides[0]`)
+        # alongside `--ref <image_path>:match` (bound to `sheets[0]`), matching ComfyUI native `MiniMaxH3ReferenceToVideo`!
+        # Passing Tela's Viggle-specific `-i <video> --remake on` breaks `<Video 1>` binding & conflicts with 8-step LoRAs / `--extend`.
         creation_mode = str(media_spec.get("creation_mode", ""))
         valid_img_paths = [im.get("path", "") for im in images[:9] if im.get("path") and os.path.exists(im["path"])]
         primary_vid = videos[0] if videos else None
@@ -504,21 +507,18 @@ def _run_tela_cli_segment(
         )
         has_primary_vid = bool(primary_vid_path and os.path.exists(primary_vid_path))
         vid_keep_audio = bool(primary_vid.get("keep_audio", True)) if primary_vid else False
-        # Tela `--remake on` requires 1 guide video + at least 1 reference image (and cannot combine with `--spectral`)
-        is_in_place_remake = (
-            (("人物替换" in creation_mode) or ("物品替换" in creation_mode))
-            and has_primary_vid
-            and bool(valid_img_paths)
-        )
-        is_vid_remake = "复刻" in creation_mode
+        is_in_place_remake = False
+        is_vid_remake = ("人物替换" in creation_mode) or ("物品替换" in creation_mode) or ("复刻" in creation_mode)
         has_extend = bool(cont_clip_path and os.path.exists(cont_clip_path))
 
-        # Universal GPU-adaptive Tela acceleration (40/50 -> attn=fp8, 30 -> attn=int8, optional W4A4; skips --spectral on --remake/--extend)
+        # Universal GPU-adaptive Tela acceleration (40/50 -> attn=fp8, 30 -> attn=int8, optional W4A4).
+        # CRITICAL: For 人物替换 / 物品替换 / 复刻 (`is_vid_remake`), disable `--spectral speed` so `<Video 1>` stays
+        # 100% full-resolution on coarse layout steps (locking background, pose, and lip-sync faithfully!).
         tela_q_mode = str(model_pipe.get("tela_quant_mode", TELA_QUANT_MODES[0]))
         speed_flags = build_adaptive_tela_speed_flags(
             tela_q_mode,
             has_ref_video=bool(videos),
-            is_remake=is_in_place_remake,
+            is_remake=bool(is_in_place_remake or is_vid_remake),
             is_extend=has_extend,
             sampler_name=tela_sampler,
         )
@@ -630,9 +630,27 @@ def _run_tela_cli_segment(
         exe_dir = os.path.dirname(os.path.abspath(exe_path))
         env["PATH"] = exe_dir + os.pathsep + env.get("PATH", "")
 
+        # 在启动独立子进程 tela.exe 前彻底把 ComfyUI 进程空闲内存归还给 Windows，
+        # 避免 Tela v0.6+ 的主机内存余量检查 (reserve ~4 GiB) 因 Python/PyTorch 缓存过高而提前退出回退原生！
+        try:
+            import gc as _gc
+            from .hardware import soft_empty_vram as _soft_free
+
+            _soft_free(unload_models=True)
+            _gc.collect()
+            if os.name == "nt":
+                import ctypes
+
+                ctypes.windll.kernel32.SetProcessWorkingSetSize(
+                    ctypes.windll.kernel32.GetCurrentProcess(), -1, -1
+                )
+        except Exception:
+            pass
+
+        ref_summary = [os.path.basename(x) for i, x in enumerate(cmd) if i > 0 and cmd[i - 1] == "--ref"]
         logger.info(
             f"[H3OmniDirector] 启动 Tela C++ 极速推理: {os.path.basename(exe_path)} "
-            f"(models={stage_root}, {width}x{height}, {length}帧, {steps}步)"
+            f"(models={stage_root}, {width}x{height}, {length}帧, {steps}步, refs={ref_summary})"
         )
         _push_tela_hud(node_id, 0, int(steps), f"⚡ Tela 正在加载并编码提示词 · {hud_label}", run_mode, eta_s=0.0)
 

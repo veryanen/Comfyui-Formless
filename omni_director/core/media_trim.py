@@ -345,9 +345,11 @@ def trim_video_to_comfy(
     target_fps: int = H3_FPS,
     keep_audio: bool = True,
     max_width: int = 1280,
+    decode_frames: bool = True,
 ) -> Dict[str, Any]:
     """
-    Trim video clip [start_sec, end_sec] to 24fps frames tensor [T, H, W, 3] + optional trimmed audio dict.
+    Trim video clip [start_sec, end_sec] to 24fps MP4 (+ optional frames tensor [T, H, W, 3] & trimmed audio dict).
+    Pass `decode_frames=False` to avoid allocating multi-GB float32 pixel tensors until actually needed.
     """
     import torch
 
@@ -362,19 +364,28 @@ def trim_video_to_comfy(
             tempfile.gettempdir(),
             f"h3_trim_video_{abs(hash((path, start_sec, end_sec, target_fps, keep_audio))) % 10**9}.mp4",
         )
-        cmd = [ffmpeg, "-y", "-ss", f"{start_sec:.3f}", "-i", path]
+        # 两段式帧精准定位：避免 MP4 B帧/关键帧导致快速 -ss 出现 0.2~0.8 秒起止偏差！
+        cmd = [ffmpeg, "-y"]
+        if start_sec > 3.0:
+            coarse_ss = start_sec - 2.0
+            fine_ss = 2.0
+            cmd += ["-ss", f"{coarse_ss:.3f}", "-i", path, "-ss", f"{fine_ss:.3f}"]
+        elif start_sec > 0.0:
+            cmd += ["-i", path, "-ss", f"{start_sec:.3f}"]
+        else:
+            cmd += ["-i", path]
         if duration_arg is not None:
             cmd += ["-t", f"{duration_arg:.3f}"]
-        vf = f"fps={target_fps},scale='min({max_width},iw)':-2"
+        vf = f"setpts=PTS-STARTPTS,fps={target_fps},scale='min({max_width},iw)':-2"
         cmd += ["-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "18"]
         if keep_audio:
-            cmd += ["-c:a", "aac", "-ar", str(H3_AUDIO_SR), "-ac", "2"]
+            cmd += ["-af", "asetpts=PTS-STARTPTS", "-c:a", "aac", "-ar", str(H3_AUDIO_SR), "-ac", "2"]
         else:
             cmd += ["-an"]
-        cmd.append(trimmed_video_path)
+        cmd += ["-avoid_negative_ts", "make_zero", trimmed_video_path]
         subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=60)
 
-    frames_np = _decode_video_frames(trimmed_video_path)
+    frames_np = _decode_video_frames(trimmed_video_path) if decode_frames else None
     frames_tensor = torch.from_numpy(frames_np) if frames_np is not None else None
     audio_dict = None
     if keep_audio and os.path.exists(trimmed_video_path):
@@ -383,11 +394,19 @@ def trim_video_to_comfy(
         except Exception:
             audio_dict = None
 
+    if frames_np is not None:
+        num_frames = int(frames_np.shape[0])
+        dur_val = round(num_frames / float(target_fps), 3)
+    else:
+        probed = probe_media_duration(trimmed_video_path) if os.path.exists(trimmed_video_path) else 0.0
+        dur_val = round(probed or (duration_arg or 0.0), 3)
+        num_frames = int(round(dur_val * float(target_fps)))
+
     return {
         "frames": frames_tensor,
         "fps": target_fps,
-        "num_frames": int(frames_np.shape[0]) if frames_np is not None else 0,
-        "duration": round((frames_np.shape[0] / float(target_fps)) if frames_np is not None else (duration_arg or 0.0), 3),
+        "num_frames": num_frames,
+        "duration": dur_val,
         "audio": audio_dict,
         "keep_audio": keep_audio,
         "trimmed_path": trimmed_video_path,

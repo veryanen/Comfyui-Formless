@@ -166,6 +166,7 @@ class H3OmniMediaSpecStudio:
                     start_sec=float(item.get("start", 0.0)),
                     end_sec=float(item.get("end", 0.0)),
                     keep_audio=bool(item.get("keep_audio", True)),
+                    decode_frames=False,
                 )
                 v_trimmed.update(
                     {
@@ -226,7 +227,8 @@ class H3OmniMediaSpecStudio:
         follow_duration = driven_audio_duration if driven_audio_duration > 0.5 else ref_video_duration
         if 时长跟随裁剪音频 and follow_duration > 0.5:
             effective_total_seconds = follow_duration
-            if follow_duration <= 15.0 and (follow_duration <= 10.0 or single_seconds >= follow_duration):
+            # 仅在参考时长比用户设定的「单段生成秒数」更短时收短单段，绝不擅自把短单段撑大到 10 秒导致 16G 显存爆内存卡死
+            if follow_duration < single_seconds:
                 single_seconds = max(2.0, follow_duration)
 
         plan = compute_auto_segment_plan(single_seconds, effective_total_seconds)

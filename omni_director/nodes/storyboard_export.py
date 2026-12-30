@@ -54,7 +54,7 @@ class H3StoryboardExportHub:
         if 自动无缝拼接导出:
             res = STORYBOARD.stitch_and_export_lineage(
                 session_id=session_id,
-                leaf_seg_id=seg_id,
+                leaf_seg_id=None,
                 crossfade_frames=段间淡入淡出帧数,
                 external_audio_path=ext_audio,
                 export_filename=f"{导出文件名前缀}_{session_id}_{overview['segment_count']}段.mp4",
