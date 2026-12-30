@@ -14,6 +14,13 @@ from .vosr2 import list_vosr2_models,run_vosr2_upscale
 from .lora_stack import apply_lora_stack,register_lora_routes
 from .video_to_mp3 import BITRATE_OPTIONS as VIDEO_MP3_BITRATES,convert_video_to_mp3,register_video_mp3_routes
 from .video_trim import TRIM_MODE_OPTIONS as VIDEO_TRIM_MODES,trim_video_clip,register_video_trim_routes
+from .video_merge import (
+    MERGE_MODE_OPTIONS as VIDEO_MERGE_MODES,
+    SCALE_MODE_OPTIONS as VIDEO_MERGE_SCALE_MODES,
+    TRANSITION_OPTIONS as VIDEO_MERGE_TRANSITIONS,
+    merge_video_clips,
+    register_video_merge_routes,
+)
 from .video_compare import ANY_VIDEO,prepare_video_compare,register_video_compare_routes
 from .batch_image import (
     RUN_MODES as BATCH_IMG_RUN_MODES,
@@ -419,8 +426,39 @@ class BatchSaveImage(_FormlessNode):
     def run(self,images,save_path='',name_mode=BATCH_IMG_NAME_MODES[0],filename_prefix='Formless',format=SAVE_FORMAT_OPTIONS[0],conflict_mode=BATCH_IMG_CONFLICT_MODES[0],save_metadata=False,filename=None,index=None,prompt=None,extra_pnginfo=None,unique_id=None):
         return save_batch_images(images=images,save_path=save_path,name_mode=name_mode,filename_prefix=filename_prefix,format_mode=format,conflict_mode=conflict_mode,save_metadata=save_metadata,filename=filename,index=index,prompt=prompt,extra_pnginfo=extra_pnginfo,unique_id=unique_id)
 
-NODE_CLASS_MAPPINGS={'H3ExactCanvas':Canvas,'H3ExactFloatScale':FloatScale,'H3ExactKeepTone':KeepTone,'H3ExactEditProtect':EditProtect,'H3ExactRestore':Restore,'H3ExactTileSplit':TileSplit,'H3ExactTileJoin':TileJoin,'H3ExactMaskAnalyze':MaskAnalyze,'H3ExactMaskCrop':MaskCrop,'H3ExactOutpaintCrop':OutpaintSmartCrop,'H3ExactMaskRestore':MaskRestore,'H3ExactSaveImage':SaveOptimalImage,'H3ExactImageCompare':ImageCompare,'H3ExactVOSR2Upscale':VOSR2Upscale,'H3ExactNote':WorkflowNote,'H3ExactLoraLoader':LoraStackLoader,'H3ExactVideoToMP3':VideoToMP3,'H3ExactVideoTrim':VideoTrim,'H3ExactVideoCompare':VideoCompare,'H3ExactBatchLoadImage':BatchLoadImage,'H3ExactBatchSaveImage':BatchSaveImage}
-NODE_DISPLAY_NAME_MAPPINGS={'H3ExactCanvas':'加载图片与画布预处理','H3ExactFloatScale':'浮点放大','H3ExactKeepTone':'编辑保色','H3ExactEditProtect':'编辑保护','H3ExactRestore':'恢复原图像素','H3ExactTileSplit':'图像分块','H3ExactTileJoin':'分块拼接','H3ExactMaskAnalyze':'遮罩分析','H3ExactMaskCrop':'遮罩裁剪','H3ExactOutpaintCrop':'扩图智能裁剪','H3ExactMaskRestore':'遮罩裁剪恢复','H3ExactSaveImage':'保存图像','H3ExactImageCompare':'图像对比','H3ExactVOSR2Upscale':'VOSR 2.0 极速超分','H3ExactNote':'工作流标注','H3ExactLoraLoader':'多 LoRA 加载器','H3ExactVideoToMP3':'视频转 MP3','H3ExactVideoTrim':'视频裁剪','H3ExactVideoCompare':'视频对比','H3ExactBatchLoadImage':'批量加载图像','H3ExactBatchSaveImage':'批量保存图像'}
+class VideoMerge(_FormlessNode):
+    CATEGORY=CAT_UTIL;FUNCTION='run';OUTPUT_NODE=True
+    RETURN_TYPES=('STRING','FLOAT','INT');RETURN_NAMES=('视频路径','总时长','片段数')
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            'required':{
+                'clips_json':field('STRING','[]',multiline=False,tooltip='视频片段列表（在节点内拖入或添加视频并拖动排序）'),
+                'merge_mode':(VIDEO_MERGE_MODES,{'default':VIDEO_MERGE_MODES[0],'tooltip':'智能统一拼接自动适配不同尺寸、帧率与音轨；极速无损直拼适合同规格视频秒拼'}),
+                'scale_mode':(VIDEO_MERGE_SCALE_MODES,{'default':VIDEO_MERGE_SCALE_MODES[0],'tooltip':'当多段视频比例不同时的画面适配方式'}),
+                'transition':(VIDEO_MERGE_TRANSITIONS,{'default':VIDEO_MERGE_TRANSITIONS[0],'tooltip':'片段衔接处的转场效果（默认无转场硬切拼接）'}),
+                'keep_audio':field('BOOLEAN',True,tooltip='保留视频音频（混合有声/静音片段时自动补齐静音轨道不报错）'),
+                'filename_prefix':field('STRING','Formless_Merged',multiline=False,tooltip='合并后输出视频的文件名前缀'),
+                'save_path':field('STRING','',multiline=False,tooltip='留空保存到 ComfyUI 默认 output 目录，或点右上角选择自定义目录'),
+            },
+            'optional':{
+                'video_paths_in':('STRING',{'forceInput':True,'tooltip':'可选：接入上游多行或 JSON 数组格式的视频路径列表'}),
+            },
+        }
+    def run(self,clips_json='[]',merge_mode=VIDEO_MERGE_MODES[0],scale_mode=VIDEO_MERGE_SCALE_MODES[0],transition=VIDEO_MERGE_TRANSITIONS[0],keep_audio=True,filename_prefix='Formless_Merged',save_path='',video_paths_in=None):
+        return merge_video_clips(
+            clips_json=clips_json,
+            merge_mode=merge_mode,
+            scale_mode=scale_mode,
+            transition=transition,
+            keep_audio=keep_audio,
+            filename_prefix=filename_prefix,
+            save_path=save_path,
+            video_paths_in=video_paths_in,
+        )
+
+NODE_CLASS_MAPPINGS={'H3ExactCanvas':Canvas,'H3ExactFloatScale':FloatScale,'H3ExactKeepTone':KeepTone,'H3ExactEditProtect':EditProtect,'H3ExactRestore':Restore,'H3ExactTileSplit':TileSplit,'H3ExactTileJoin':TileJoin,'H3ExactMaskAnalyze':MaskAnalyze,'H3ExactMaskCrop':MaskCrop,'H3ExactOutpaintCrop':OutpaintSmartCrop,'H3ExactMaskRestore':MaskRestore,'H3ExactSaveImage':SaveOptimalImage,'H3ExactImageCompare':ImageCompare,'H3ExactVOSR2Upscale':VOSR2Upscale,'H3ExactNote':WorkflowNote,'H3ExactLoraLoader':LoraStackLoader,'H3ExactVideoToMP3':VideoToMP3,'H3ExactVideoTrim':VideoTrim,'H3ExactVideoMerge':VideoMerge,'H3ExactVideoCompare':VideoCompare,'H3ExactBatchLoadImage':BatchLoadImage,'H3ExactBatchSaveImage':BatchSaveImage}
+NODE_DISPLAY_NAME_MAPPINGS={'H3ExactCanvas':'加载图片与画布预处理','H3ExactFloatScale':'浮点放大','H3ExactKeepTone':'编辑保色','H3ExactEditProtect':'编辑保护','H3ExactRestore':'恢复原图像素','H3ExactTileSplit':'图像分块','H3ExactTileJoin':'分块拼接','H3ExactMaskAnalyze':'遮罩分析','H3ExactMaskCrop':'遮罩裁剪','H3ExactOutpaintCrop':'扩图智能裁剪','H3ExactMaskRestore':'遮罩裁剪恢复','H3ExactSaveImage':'保存图像','H3ExactImageCompare':'图像对比','H3ExactVOSR2Upscale':'VOSR 2.0 极速超分','H3ExactNote':'工作流标注','H3ExactLoraLoader':'多 LoRA 加载器','H3ExactVideoToMP3':'视频转 MP3','H3ExactVideoTrim':'视频裁剪','H3ExactVideoMerge':'视频合并','H3ExactVideoCompare':'视频对比','H3ExactBatchLoadImage':'批量加载图像','H3ExactBatchSaveImage':'批量保存图像'}
 
 for _omni_key,_omni_cls in _OMNI_CLASSES.items():
     NODE_CLASS_MAPPINGS[_omni_key]=_brand_omni_node(_omni_cls)
@@ -435,6 +473,7 @@ register_save_routes()
 register_lora_routes()
 register_video_mp3_routes()
 register_video_trim_routes()
+register_video_merge_routes()
 register_video_compare_routes()
 register_batch_image_routes()
 _register_omni_routes()

@@ -449,6 +449,35 @@
       }
     }
   },
+  "H3ExactVideoMerge": {
+    "display_name": "视频合并",
+    "inputs": {
+      "clips_json": {
+        "name": "视频片段列表"
+      },
+      "merge_mode": {
+        "name": "合并模式"
+      },
+      "scale_mode": {
+        "name": "画面适配"
+      },
+      "transition": {
+        "name": "转场效果"
+      },
+      "keep_audio": {
+        "name": "保留音频"
+      },
+      "filename_prefix": {
+        "name": "文件名前缀"
+      },
+      "save_path": {
+        "name": "保存路径"
+      },
+      "video_paths_in": {
+        "name": "输入视频路径列表（可选）"
+      }
+    }
+  },
   "H3ExactVideoCompare": {
     "display_name": "视频对比",
     "inputs": {

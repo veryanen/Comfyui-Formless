@@ -42,6 +42,7 @@ git clone https://github.com/veryanen/Comfyui-Formless.git Formless-Studio
 
 ### `Formless Studio / 实用工具`
 - **工作流标注 (`H3ExactNote`)**：暗夜翡翠大字体标注卡片（默认 `20px`、支持 `14–48px` 一键调字号、5 套工作室主题色、双击即编、支持 `# 标题` / `**加粗**` / `` `标签` `` / 列表 / 引用 / `节点①②③` 高亮）。
+- **视频合并 (`H3ExactVideoMerge`)**：任意拖入/多选多段视频片段，支持拖拽排序、单段开关、智能适配异构分辨率/帧率/有声静音混拼、可选叠化/黑场转场或无损直拼，节点内「一键合并」直出并内嵌预览与下载。
 
 ### `Formless Studio / H3 导演工作台`
 - **① H3 模型与 LoRA 管理器 (`H3ModelLoraHub`)**：4 分类任务自动模型切换（全能参考 / 首尾帧 / 数字人 / MV）、动态 `+/-` LoRA 槽位、显卡自适应档位与 TeaCache/Tela 加速管理。
